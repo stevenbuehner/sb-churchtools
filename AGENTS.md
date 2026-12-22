@@ -12,14 +12,14 @@ Aus der öffentlichen OpenAPI-3.1-Beschreibung von ChurchTools entstehen modular
 | Paketnamen, Pfadpräfixe und Tag-Zuordnung | `material/openapi/split-packages.json` |
 | Pfadzuordnung, Komponenten und Split-Bericht | `material/openapi/split-openapi.php` |
 | PHP-Generierung, Composer-Metadaten und Artefaktaufteilung | `material/openapi/generate-packages.php`, `swagger.conf.json` und `templates/` unter `material/openapi/` |
-| Lokaler Einstieg und CI | `update.sh`, `.github/workflows/generate-packages.yml` |
+| Lokaler Einstieg und CI | `fetch-openapi.sh`, `update.sh`, `.github/workflows/generate-packages.yml` |
 | Gemeinsamer Guzzle-Transport, Login und Cookies | `packages/churchtools-runtime-client/` |
 
 Pflege Generatoränderungen an ihren Eingaben, Regeln oder Vorlagen. Von `build-splits/`, `build-packages/`, `build-tests/` und `build-docs/` gehören nur die vorhandenen `.gitkeep`-Dateien ins Repository.
 
 ## Spezifikation aktualisieren
 
-- Aktualisiere den Snapshot nur im Rahmen eines Spec-Updates. Lade den Entwurf zunächst separat herunter, zum Beispiel mit `curl -fsSL https://teambb.church.tools/system/runtime/swagger/openapi.json -o "$candidate"` in eine zuvor angelegte temporäre Datei. Prüfe JSON, OpenAPI-Version, `paths`, Server, Komponenten und Sicherheitsdefinitionen vor dem Übernehmen.
+- Nutze `./fetch-openapi.sh` für die Vorschau. Der Abruf validiert den temporären Download und zeigt Dateistatistik, Endpunkt-Diff und unzugeordnete Pfade. Mit `--full-diff` siehst du die gesamte Änderung. `--apply` lädt den Stand erneut herunter und ersetzt den Snapshot erst nach erfolgreicher Prüfung. Prüfe den Diff des übernommenen Stands, bevor du ihn committest.
 - Vergleiche beim Update mindestens hinzugefügte und entfernte Pfade und Methoden, `operationId`, Pflichtfelder, Typen und Antwortschemas. Prüfe die Paketzuordnung und neue `unmappedPaths`. Auch bei unverändertem `info.version` kann sich die PHP-Schnittstelle ändern.
 - Builds verwenden den eingecheckten Snapshot. `update.sh` lädt die Spezifikation nicht herunter. In der CI kann ein manueller Dispatch einen anderen Spezifikationspfad im Checkout wählen.
 - Verwende für HTTP-Aufrufe der erzeugten Clients die eigene ChurchTools-Instanz mit `/api` als Basis-URL. Zugangsdaten, Login-Token, Cookie-Dateien und private Schlüssel gehören weder in den Snapshot noch in Logs oder Artefakte.
@@ -49,7 +49,7 @@ Arbeitsänderungen in sinnvollen Teilabschnitten mit einer kurzen deutschen Comm
 2. **PHP-Vorlagen mit dem Generator pflegen.** `-t material/openapi/templates` lädt `model_generic.mustache` und `composer.mustache` direkt aus diesem Verzeichnis. Übernimm bei Generator-Upgrades die aktuelle PHP-Modellvorlage und trage den Guard für leere Property-Namen erneut ein. JMustache 1.16 behandelt leere Strings standardmäßig als wahr, daher prüft der Guard explizit `name.isEmpty`. [OpenAPI Generator – Template-Auflösung](https://openapi-generator.tech/docs/templating/)
 3. **Composer-Verteilung pflegen.** Die Installation erfolgt aus versionierten Paketordnern über Composer-`path`-Repositories. CI-Entwicklungsstände erhalten eine Kennung pro Workflow-Ausführung. Bei einer künftigen Registry-Veröffentlichung stabile SDK-Versionen jeweils nur einem Paketstand zuordnen und die eigenständige Runtime-Version bei Änderungen dieses Pakets pflegen.
 4. **Gemeinsame Build-Vorgaben pflegen.** Die Datei `material/openapi/generator-version.txt` legt die Generatorversion für lokale und CI-Builds fest. `--strict` oder die gleichnamige Workflow-Eingabe aktivieren den Abbruch bei unzugeordneten Pfaden. Die Paketmatrix stammt aus der konfigurierten Paketliste und nutzt den Split samt Bericht aus der Vorbereitung.
-5. **Upstream-Import nachvollziehbar machen.** Ein eigener Abrufschritt mit temporärer Datei, Validierung und Diff kann den manuellen Wechsel zum neuen Snapshot sicherer machen. Behalte einen überprüfbaren Git-Diff und dokumentiere notwendige Upstream-Korrekturen. Entscheide ausdrücklich über neue unzugeordnete Pfade, bevor sie in ein veröffentlichtes SDK einfließen.
+5. **Upstream-Import prüfen.** Nutze den separaten Abruf mit Vorschau und bewerte die Spec-Änderungen im Git-Diff. Dokumentiere notwendige Upstream-Korrekturen und entscheide ausdrücklich über neue unzugeordnete Pfade, bevor sie in ein veröffentlichtes SDK einfließen.
 
 ## OpenAPI-Skill und Referenzen
 

@@ -17,7 +17,7 @@ Die bisherige Nutzung als monolithisches Paket (`stevenbuehner/sb-churchtools-ap
 
 ## Workflow
 
-1. `openapi.json` lokal manuell aktualisieren.
+1. Mit `./fetch-openapi.sh` den öffentlichen OpenAPI-Stand abrufen, validieren und vergleichen. Mit `./fetch-openapi.sh --apply` den Stand übernehmen. [Abrufoptionen](material/README.md#1-openapi-spezifikation-abrufen-und-übernehmen)
 2. Änderungen in diesem Repository committen.
 3. Nach GitHub pushen.
 4. GitHub Actions generiert pro Segment ein Paket und stellt die Pakete samt Runtime als Workflow-Artefakte bereit.

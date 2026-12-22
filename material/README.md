@@ -15,6 +15,7 @@ Dieses Verzeichnis enthält die Build- und Generatorlogik, um aus der versionier
   Erstellt Split-Spezifikationen pro Paket.
 - `material/openapi/generate-packages.php`  
   Erzeugt die Composer-Pakete aus den Splits.
+- `fetch-openapi.sh` im Repo-Root ruft die öffentliche Spezifikation ab, validiert sie und zeigt Änderungen zum lokalen Snapshot.
 - `update.sh` (Repo-Root)  
   Orchestriert den lokalen End-to-End-Lauf.
 
@@ -28,12 +29,20 @@ Dieses Verzeichnis enthält die Build- und Generatorlogik, um aus der versionier
 
 ## Lokaler Ablauf
 
-### 1) OpenAPI-Datei aktualisieren (direkter Download)
+### 1) OpenAPI-Spezifikation abrufen und übernehmen
 
 ```bash
-cd ~/Sites/sb-churchtools-api
-curl -fsSL "https://teambb.church.tools/system/runtime/swagger/openapi.json" -o ./material/openapi/openapi.json
+./fetch-openapi.sh
 ```
+
+Der Abruf legt die Antwort in einer temporären Datei ab. Er prüft JSON, die OpenAPI-Grundstruktur und die lokalen Referenzen mit dem bestehenden Splitter. Die Ausgabe enthält die Dateistatistik, Änderungen an Pfaden, Methoden und `operationId` sowie unzugeordnete Pfade. `--full-diff` zeigt zusätzlich den vollständigen JSON-Diff, etwa für geänderte Modelle oder Antworten. Vorschau und fehlgeschlagene Prüfungen lassen den Snapshot unverändert.
+
+```bash
+./fetch-openapi.sh --apply
+git diff --stat -- material/openapi/openapi.json
+```
+
+`--apply` lädt den aktuellen Stand erneut herunter, validiert ihn und übernimmt ihn bei Erfolg. Prüfe deshalb den Diff des tatsächlich übernommenen Stands vor dem Commit. Mit `--strict` führen unzugeordnete Pfade auch beim Import zu einem Abbruch. Abruf und Übernahme erzeugen keine PHP-Pakete.
 
 ### 2) Testen, ob der Build laufen wird
 
@@ -66,8 +75,8 @@ php ./material/openapi/generate-packages.php --version=1.2.3
 ### 3) Push zu GitHub
 
 ```bash
-git add .
-git commit -m "Update openapi.json and regenerate package setup"
+git add -- material/openapi/openapi.json
+git commit -m "Öffentliche ChurchTools-Spezifikation aktualisieren"
 git push
 ```
 
