@@ -125,14 +125,14 @@
       "composerName": "stevenbuehner/churchtools-followups",
       "description": "ChurchTools API - Followups",
       "pathPrefixes": ["/followups"],
-      "tags": ["Followup"]
+      "tags": ["Follow-Up"]
     },
     {
       "name": "churchtools-permissions",
       "composerName": "stevenbuehner/churchtools-permissions",
       "description": "ChurchTools API - Permissions",
       "pathPrefixes": ["/permissions"],
-      "tags": ["Permissions"]
+      "tags": ["Permission"]
     }
   ]
 }
