@@ -16,6 +16,7 @@ function parseArgs(array $argv): array
         'version' => 'dev-local',
         'package' => '',
         'strict' => false,
+        'use-existing-splits' => false,
         'clean-build' => true,
         'keep-test-artifacts' => false,
         'run-tests' => true,
@@ -24,6 +25,10 @@ function parseArgs(array $argv): array
     foreach ($argv as $arg) {
         if ($arg === '--strict') {
             $opts['strict'] = true;
+            continue;
+        }
+        if ($arg === '--use-existing-splits') {
+            $opts['use-existing-splits'] = true;
             continue;
         }
         if ($arg === '--no-clean-build') {
@@ -64,6 +69,19 @@ function run(string $command): void
     if ($code !== 0) {
         throw new RuntimeException("Command failed ({$code}): {$command}");
     }
+}
+
+function generatorCommand(): string
+{
+    $version = trim((string) file_get_contents(__DIR__ . '/generator-version.txt'));
+    $jar = getenv('OPENAPI_GENERATOR_JAR');
+    $command = $jar !== false && $jar !== '' ? 'java -jar ' . escapeshellarg($jar) : 'openapi-generator';
+    exec($command . ' version', $output, $status);
+    if ($status !== 0 || $version === '' || trim(implode("\n", $output)) !== $version) {
+        throw new RuntimeException("OpenAPI Generator {$version} required. Install that version or set OPENAPI_GENERATOR_JAR.");
+    }
+
+    return $command;
 }
 
 function writeJson(string $path, array $data): void
@@ -207,15 +225,24 @@ function runPackageTestsIfPresent(string $packageDir): array
 }
 
 $opts = parseArgs(array_slice($argv, 1));
-$splitScript = __DIR__ . '/split-openapi.php';
+$generator = generatorCommand();
+if (!$opts['use-existing-splits']) {
+    run('php -d memory_limit=512M ' . escapeshellarg(__DIR__ . '/split-openapi.php')
+        . ' --input=' . escapeshellarg($opts['input'])
+        . ' --config=' . escapeshellarg($opts['config'])
+        . ' --out=' . escapeshellarg($opts['splits'])
+        . ($opts['strict'] ? ' --strict' : ''));
+}
 
-$strictArg = $opts['strict'] ? ' --strict' : '';
-$splitCmd = 'php -d memory_limit=512M ' . escapeshellarg($splitScript)
-    . ' --input=' . escapeshellarg($opts['input'])
-    . ' --config=' . escapeshellarg($opts['config'])
-    . ' --out=' . escapeshellarg($opts['splits'])
-    . $strictArg;
-run($splitCmd);
+$reportPath = rtrim($opts['splits'], '/') . '/split-report.json';
+$reportRaw = is_file($reportPath) ? file_get_contents($reportPath) : false;
+$report = $reportRaw === false ? null : json_decode($reportRaw, true);
+if (!is_array($report['packages'] ?? null) || !is_array($report['unmappedPaths'] ?? null)) {
+    throw new RuntimeException("Missing or invalid split report: {$reportPath}");
+}
+if ($opts['strict'] && $report['unmappedPaths'] !== []) {
+    throw new RuntimeException("Strict mode: unmapped paths in {$reportPath}");
+}
 
 $configRaw = file_get_contents($opts['config']);
 if ($configRaw === false) {
@@ -233,6 +260,14 @@ if (is_string($opts['package']) && $opts['package'] !== '') {
     }));
     if (count($packages) === 0) {
         throw new RuntimeException("Package not found in split config: {$opts['package']}");
+    }
+}
+
+foreach ($packages as $package) {
+    $splitName = $package['name'] ?? '';
+    $splitSpec = rtrim($opts['splits'], '/') . '/' . $splitName . '/openapi.json';
+    if (!isset($report['packages'][$splitName]) || !is_file($splitSpec)) {
+        throw new RuntimeException("Split spec missing from the current split: {$splitSpec}");
     }
 }
 
@@ -275,10 +310,6 @@ foreach ($packages as $package) {
     $targetDir = $buildDir . '/' . $pkgDirName;
     $splitSpec = rtrim($opts['splits'], '/') . '/' . $splitName . '/openapi.json';
 
-    if (!file_exists($splitSpec)) {
-        throw new RuntimeException("Split spec missing: {$splitSpec}");
-    }
-
     $genConfig = $baseGenConfig;
     $genConfig['invokerPackage'] = namespaceForComposer($composerName);
     $genConfig['composerVendorName'] = explode('/', $composerName, 2)[0];
@@ -290,7 +321,7 @@ foreach ($packages as $package) {
     $tempConfig = sys_get_temp_dir() . '/ct-gen-' . md5($composerName . $opts['version']) . '.json';
     writeJson($tempConfig, $genConfig);
 
-    $cmd = 'openapi-generator generate'
+    $cmd = $generator . ' generate'
         . ' -i ' . escapeshellarg($splitSpec)
         . ' -g php'
         . ' -o ' . escapeshellarg($targetDir)
