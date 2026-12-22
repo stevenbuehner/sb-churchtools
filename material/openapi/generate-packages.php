@@ -208,7 +208,7 @@ $opts = parseArgs(array_slice($argv, 1));
 $splitScript = __DIR__ . '/split-openapi.php';
 
 $strictArg = $opts['strict'] ? ' --strict' : '';
-$splitCmd = 'php ' . escapeshellarg($splitScript)
+$splitCmd = 'php -d memory_limit=512M ' . escapeshellarg($splitScript)
     . ' --input=' . escapeshellarg($opts['input'])
     . ' --config=' . escapeshellarg($opts['config'])
     . ' --out=' . escapeshellarg($opts['splits'])

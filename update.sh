@@ -106,7 +106,7 @@ REPORT_FILE="$ROOT_DIR/build-splits/split-report.json"
 
 log "Splitte OpenAPI in Pakete"
 # Split ohne strict, damit unmapped paths nur reportet werden
-run "php '$ROOT_DIR/material/openapi/split-openapi.php'"
+run "php -d memory_limit=512M '$ROOT_DIR/material/openapi/split-openapi.php'"
 
 if [[ -f "$REPORT_FILE" ]]; then
   UNMAPPED_COUNT="$(jq -r '.unmappedPaths | length' "$REPORT_FILE")"

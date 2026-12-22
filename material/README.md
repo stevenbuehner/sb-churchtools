@@ -46,7 +46,7 @@ Schneller Dry-Run:
 Split prüfen:
 
 ```bash
-php ./material/openapi/split-openapi.php --input=./material/openapi/openapi.json
+php -d memory_limit=512M ./material/openapi/split-openapi.php --input=./material/openapi/openapi.json
 ```
 
 Generierung lokal prüfen (ohne Tests):

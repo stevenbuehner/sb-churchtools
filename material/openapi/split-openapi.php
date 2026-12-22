@@ -150,31 +150,65 @@ function writeJson(string $path, array $data): void
     file_put_contents($path, $encoded . PHP_EOL);
 }
 
-function collectRefs(mixed $node, array &$out): void
+function collectRefs(mixed $node, stdClass $schemas, array &$refs): void
 {
-    if (is_array($node)) {
-        if (isset($node['$ref']) && is_string($node['$ref'])) {
-            $out[] = $node['$ref'];
+    if ($node instanceof stdClass) {
+        foreach (['$ref', '$dynamicRef'] as $keyword) {
+            $ref = $node->{$keyword} ?? null;
+            if (is_string($ref) && str_starts_with($ref, '#')) {
+                $refs[$ref] = true;
+            }
         }
+        foreach (($node->discriminator->mapping ?? []) as $target) {
+            if (!is_string($target)) {
+                continue;
+            }
+            if (property_exists($schemas, $target)) {
+                $target = '#/components/schemas/' . rawurlencode(str_replace(['~', '/'], ['~0', '~1'], $target));
+            }
+            if (str_starts_with($target, '#')) {
+                $refs[$target] = true;
+            }
+        }
+    }
+    if (is_array($node) || $node instanceof stdClass) {
         foreach ($node as $child) {
-            collectRefs($child, $out);
+            collectRefs($child, $schemas, $refs);
         }
     }
 }
 
-function parseComponentRef(string $ref): ?array
+function localPointer(string $ref): ?array
 {
-    if (!preg_match('#^#/components/([^/]+)/([^/]+)$#', $ref, $m)) {
+    $fragment = rawurldecode(substr($ref, 1));
+    if (!str_starts_with($fragment, '/')) {
         return null;
     }
-    return [$m[1], $m[2]];
+    return array_map(
+        static fn (string $token): string => str_replace(['~1', '~0'], ['/', '~'], $token),
+        explode('/', substr($fragment, 1)),
+    );
 }
 
-function collectSecuritySchemes(array $specSecurity, array $paths): array
+function resolvePointer(mixed $node, array $tokens, string $ref, string $package): mixed
+{
+    foreach ($tokens as $token) {
+        if ($node instanceof stdClass && property_exists($node, $token)) {
+            $node = $node->{$token};
+        } elseif (is_array($node) && preg_match('/^(0|[1-9][0-9]*)$/D', $token) && array_key_exists($token, $node)) {
+            $node = $node[$token];
+        } else {
+            throw new RuntimeException("Split {$package}: Referenzziel fehlt: {$ref}");
+        }
+    }
+    return $node;
+}
+
+function collectSecuritySchemes(array $specSecurity, stdClass $paths): array
 {
     $names = [];
     foreach ($specSecurity as $secReq) {
-        if (!is_array($secReq)) {
+        if (!$secReq instanceof stdClass) {
             continue;
         }
         foreach ($secReq as $scheme => $_scopes) {
@@ -184,15 +218,12 @@ function collectSecuritySchemes(array $specSecurity, array $paths): array
         }
     }
     foreach ($paths as $pathItem) {
-        if (!is_array($pathItem)) {
-            continue;
-        }
         foreach ($pathItem as $method => $operation) {
-            if (!in_array(strtolower((string) $method), METHODS, true) || !is_array($operation)) {
+            if (!in_array(strtolower((string) $method), METHODS, true) || !$operation instanceof stdClass) {
                 continue;
             }
-            foreach (($operation['security'] ?? []) as $secReq) {
-                if (!is_array($secReq)) {
+            foreach (($operation->security ?? []) as $secReq) {
+                if (!$secReq instanceof stdClass) {
                     continue;
                 }
                 foreach ($secReq as $scheme => $_scopes) {
@@ -206,61 +237,44 @@ function collectSecuritySchemes(array $specSecurity, array $paths): array
     return array_keys($names);
 }
 
-function buildPrunedComponents(array $fullComponents, array $paths, array $specSecurity): array
+function buildPrunedComponents(stdClass $fullComponents, stdClass $split, string $package): stdClass
 {
+    $schemas = $fullComponents->schemas ?? new stdClass();
     $refs = [];
-    collectRefs($paths, $refs);
-
-    $queue = [];
-    $seen = [];
-    foreach ($refs as $ref) {
-        $parsed = parseComponentRef($ref);
-        if ($parsed === null) {
-            continue;
-        }
-        [$section, $name] = $parsed;
-        $key = $section . '/' . $name;
-        if (!isset($seen[$key])) {
-            $seen[$key] = true;
-            $queue[] = [$section, $name];
-        }
+    collectRefs($split, $schemas, $refs);
+    foreach (collectSecuritySchemes($split->security ?? [], $split->paths) as $scheme) {
+        $ref = '#/components/securitySchemes/' . rawurlencode(str_replace(['~', '/'], ['~0', '~1'], $scheme));
+        $refs[$ref] = true;
     }
 
-    $result = [];
-    while (!empty($queue)) {
-        [$section, $name] = array_shift($queue);
-        if (!isset($fullComponents[$section]) || !isset($fullComponents[$section][$name])) {
+    $result = new stdClass();
+    $queue = array_keys($refs);
+    for ($index = 0; $index < count($queue); $index++) {
+        $ref = $queue[$index];
+        $tokens = localPointer($ref);
+        if ($tokens === null) {
             continue;
         }
-        $result[$section] = $result[$section] ?? [];
-        if (isset($result[$section][$name])) {
+        if ($tokens[0] !== 'components') {
+            resolvePointer($split, $tokens, $ref, $package);
             continue;
         }
-        $result[$section][$name] = $fullComponents[$section][$name];
-
+        if (count($tokens) < 3) {
+            throw new RuntimeException("Split {$package}: Referenz ohne Komponentenname: {$ref}");
+        }
+        [, $section, $name] = $tokens;
+        $component = resolvePointer($fullComponents, [$section, $name], $ref, $package);
+        resolvePointer($component, array_slice($tokens, 3), $ref, $package);
+        $result->{$section} ??= new stdClass();
+        if (property_exists($result->{$section}, $name)) {
+            continue;
+        }
+        $result->{$section}->{$name} = $component;
         $innerRefs = [];
-        collectRefs($fullComponents[$section][$name], $innerRefs);
-        foreach ($innerRefs as $innerRef) {
-            $parsed = parseComponentRef($innerRef);
-            if ($parsed === null) {
-                continue;
-            }
-            [$innerSection, $innerName] = $parsed;
-            $innerKey = $innerSection . '/' . $innerName;
-            if (!isset($seen[$innerKey])) {
-                $seen[$innerKey] = true;
-                $queue[] = [$innerSection, $innerName];
-            }
-        }
-    }
-
-    $usedSchemes = collectSecuritySchemes($specSecurity, $paths);
-    if (!empty($usedSchemes) && isset($fullComponents['securitySchemes']) && is_array($fullComponents['securitySchemes'])) {
-        foreach ($usedSchemes as $scheme) {
-            if (isset($fullComponents['securitySchemes'][$scheme])) {
-                $result['securitySchemes'] = $result['securitySchemes'] ?? [];
-                $result['securitySchemes'][$scheme] = $fullComponents['securitySchemes'][$scheme];
-            }
+        collectRefs($component, $schemas, $innerRefs);
+        foreach (array_diff_key($innerRefs, $refs) as $innerRef => $_) {
+            $refs[$innerRef] = true;
+            $queue[] = $innerRef;
         }
     }
 
@@ -283,32 +297,47 @@ $config = jsonDecode($configRaw, 'Config ungültig');
 $defaultPackage = $config['defaultPackage'] ?? 'churchtools-core';
 $packages = $config['packages'] ?? [];
 
-$cleanJson = extractFirstJsonObject($inputRaw);
-$spec = jsonDecode($cleanJson, 'OpenAPI ungültig');
-
-if (!isset($spec['paths']) || !is_array($spec['paths'])) {
-    throw new RuntimeException('OpenAPI Spec enthält keine paths.');
+// Preserve the distinction between empty JSON objects and arrays in the split output.
+try {
+    $spec = json_decode($inputRaw, flags: JSON_THROW_ON_ERROR);
+} catch (JsonException) {
+    $spec = json_decode(extractFirstJsonObject($inputRaw), flags: JSON_THROW_ON_ERROR);
 }
+unset($inputRaw);
+
+if (!$spec instanceof stdClass
+    || !is_string($spec->openapi ?? null)
+    || !($spec->info ?? null) instanceof stdClass
+    || !($spec->paths ?? null) instanceof stdClass
+    || (property_exists($spec, 'components') && !$spec->components instanceof stdClass)
+) {
+    throw new RuntimeException('OpenAPI Spec muss openapi, info und paths sowie optional components enthalten.');
+}
+$fullComponents = $spec->components ?? new stdClass();
+unset($spec->components);
 
 $packageSpecs = [];
 $summary = [
     'generatedAt' => date(DATE_ATOM),
     'input' => realpath($opts['input']) ?: $opts['input'],
     'config' => realpath($opts['config']) ?: $opts['config'],
-    'pathCount' => count($spec['paths']),
+    'pathCount' => count((array) $spec->paths),
     'operationCount' => 0,
     'packages' => [],
     'unmappedPaths' => [],
 ];
 
-foreach ($spec['paths'] as $path => $pathItem) {
+foreach ($spec->paths as $path => $pathItem) {
+    if (!$pathItem instanceof stdClass) {
+        throw new RuntimeException("OpenAPI Path Item muss ein Objekt sein: {$path}");
+    }
     $opTags = [];
     foreach ($pathItem as $method => $operation) {
-        if (!in_array(strtolower((string) $method), METHODS, true) || !is_array($operation)) {
+        if (!in_array(strtolower((string) $method), METHODS, true) || !$operation instanceof stdClass) {
             continue;
         }
         $summary['operationCount']++;
-        foreach (($operation['tags'] ?? []) as $tag) {
+        foreach (($operation->tags ?? []) as $tag) {
             if (is_string($tag) && $tag !== '') {
                 $opTags[$tag] = true;
             }
@@ -318,10 +347,10 @@ foreach ($spec['paths'] as $path => $pathItem) {
     $tags = array_keys($opTags);
     [$pkgName, $reason] = assignPackage($path, $tags, $packages, $defaultPackage);
     if (!isset($packageSpecs[$pkgName])) {
-        $packageSpecs[$pkgName] = $spec;
-        $packageSpecs[$pkgName]['paths'] = [];
+        $packageSpecs[$pkgName] = clone $spec;
+        $packageSpecs[$pkgName]->paths = new stdClass();
     }
-    $packageSpecs[$pkgName]['paths'][$path] = $pathItem;
+    $packageSpecs[$pkgName]->paths->{$path} = $pathItem;
 
     if ($reason === 'default') {
         $summary['unmappedPaths'][] = $path;
@@ -329,11 +358,14 @@ foreach ($spec['paths'] as $path => $pathItem) {
 }
 
 foreach ($packageSpecs as $pkgName => $pkgSpec) {
-    $pkgSpec['components'] = buildPrunedComponents($spec['components'] ?? [], $pkgSpec['paths'], $spec['security'] ?? []);
+    $pkgSpec->components = buildPrunedComponents($fullComponents, $pkgSpec, $pkgName);
+}
+
+foreach ($packageSpecs as $pkgName => $pkgSpec) {
     $outputPath = rtrim($opts['out'], '/') . "/{$pkgName}/openapi.json";
-    writeJson($outputPath, $pkgSpec);
+    writeJson($outputPath, (array) $pkgSpec);
     $summary['packages'][$pkgName] = [
-        'pathCount' => count($pkgSpec['paths']),
+        'pathCount' => count((array) $pkgSpec->paths),
     ];
 }
 
