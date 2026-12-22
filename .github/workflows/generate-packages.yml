@@ -193,6 +193,7 @@ jobs:
         with:
           name: sdk-build-workspace
           path: build-packages/
+          overwrite: true
           if-no-files-found: error
 
       - name: Upload SDK tests
@@ -200,6 +201,7 @@ jobs:
         with:
           name: sdk-tests
           path: build-tests/
+          overwrite: true
           if-no-files-found: ignore
 
       - name: Upload SDK documentation
@@ -207,6 +209,7 @@ jobs:
         with:
           name: sdk-docs
           path: build-docs/
+          overwrite: true
           if-no-files-found: ignore
 
       - name: Upload runtime package artifact
@@ -214,6 +217,7 @@ jobs:
         with:
           name: package-churchtools-runtime-client
           path: ${{ runner.temp }}/churchtools-runtime-client/
+          overwrite: true
           if-no-files-found: error
 
   package:
@@ -241,4 +245,5 @@ jobs:
           path: |
             build-packages/${{ env.PACKAGE_NAME }}
             !build-packages/${{ env.PACKAGE_NAME }}/vendor/**
+          overwrite: true
           if-no-files-found: error
