@@ -84,7 +84,7 @@ git push
 
 ## PHP-Schnittstelle festschreiben
 
-`./update.sh --no-tests --record-sdk` ergänzt die Datei `material/openapi/php-names.json` und aktualisiert `material/openapi/php-api.json`. Das Namensregister speichert die Zuordnungen für API-Klassen, HTTP-Operationen, Felder und Modelle. Entfernte Einträge bleiben darin reserviert. Bei einer neuen Kollision erhält der neue Eintrag einen Suffix. Normale Builds verlangen, dass neu vergebene Namen vorher eingecheckt wurden.
+`./update.sh --no-tests --record-sdk` ergänzt die Datei `material/openapi/php-names.json` und aktualisiert `material/openapi/php-api.json`. Das Namensregister speichert die Zuordnungen für API-Klassen, HTTP-Operationen, Felder und Modelle. Entfernte Einträge bleiben darin reserviert. Bei einer neuen Kollision erhält der neue Eintrag einen Suffix. Neue Pfade werden in der Verarbeitungsreihenfolge angehängt, damit OpenAPI Generator bei identischen Inline-Schemas die bisherigen Modelltypen wiederverwendet. Normale Builds verlangen, dass neu vergebene Namen vorher eingecheckt wurden.
 
 Das API-Inventar prüft Paketzuordnung, öffentliche PHP-Typen und Member, Argumentsignaturen einschließlich Parameternamen sowie Typangaben aus PHPDoc. Bei stabilen Tags muss es mit dem aus diesem Commit erzeugten Inventar übereinstimmen. Sobald ein stabiler GitHub-Release existiert, liest die CI dessen Inventar und Namensregister direkt aus dem Release-Tag. Bis dahin verwendet sie das eingecheckte Inventar. Bei erneutem Build eines veröffentlichten Tags zieht sie den vorherigen Release zum Vergleich heran.
 

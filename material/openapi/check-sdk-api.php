@@ -32,6 +32,11 @@ foreach (['apiTags', 'operations', 'fields', 'models'] as $group) {
         }
     }
 }
+foreach ($releaseNames->pathOrder ?? [] as $path => $position) {
+    if (($currentNames->pathOrder->{$path} ?? null) !== $position) {
+        $registryChanges[] = "pathOrder {$path}: the locked code generation order changed";
+    }
+}
 
 $breaks = [];
 foreach ($release->operations as $route => $operation) {

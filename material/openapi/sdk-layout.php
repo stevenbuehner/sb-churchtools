@@ -91,6 +91,26 @@ function sdkFieldMappings(stdClass $spec, stdClass $registry): stdClass
     return $mappings;
 }
 
+function sdkOrderPaths(stdClass $paths, stdClass $registry): stdClass
+{
+    $allocated = [];
+    foreach ($registry as $path => $position) {
+        if (!is_int($position) || $position < 1 || isset($allocated[$position])) {
+            throw new RuntimeException("Invalid locked code generation order for {$path}");
+        }
+        $allocated[$position] = true;
+    }
+
+    $next = max([0, ...array_keys($allocated)]) + 1;
+    $ordered = (array) $paths;
+    foreach ($ordered as $path => $_) {
+        $registry->{$path} ??= $next++;
+    }
+    // OpenAPI Generator keeps the first matching inline schema. Visit new paths last.
+    uksort($ordered, static fn (string $a, string $b): int => $registry->{$a} <=> $registry->{$b});
+    return (object) $ordered;
+}
+
 function sdkPlan(string $splits, stdClass $report, array $packages, stdClass $names): array
 {
     $combined = null;
@@ -151,6 +171,8 @@ function sdkPlan(string $splits, stdClass $report, array $packages, stdClass $na
     if ($combined === null || $routes === []) {
         throw new RuntimeException('No public SDK operations selected.');
     }
+    $names->pathOrder ??= new stdClass();
+    $combined->paths = sdkOrderPaths($combined->paths, $names->pathOrder);
     ksort($routes, SORT_STRING);
     $suffixes = ['', 'Request', 'WithHttpInfo', 'Async', 'AsyncWithHttpInfo'];
     $used = sdkReservedNames($names->operations, $suffixes);
