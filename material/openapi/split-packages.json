@@ -133,6 +133,13 @@
       "description": "ChurchTools API - Permissions",
       "pathPrefixes": ["/permissions"],
       "tags": ["Permission"]
+    },
+    {
+      "name": "churchtools-sync",
+      "composerName": "stevenbuehner/churchtools-sync",
+      "description": "ChurchTools API - Sync",
+      "pathPrefixes": ["/sync"],
+      "tags": ["Sync"]
     }
   ]
 }
