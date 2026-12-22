@@ -33,6 +33,8 @@ on:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
@@ -118,6 +120,42 @@ jobs:
         run: |
           matrix="$(jq -ce . build-packages/package-matrix.json)"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+      - name: Compare public PHP API with the last release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          current_tag=""
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            current_tag="$GITHUB_REF_NAME"
+            if [[ "${current_tag#v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              if ! cmp -s material/openapi/php-api.json build-packages/php-api.json; then
+                echo "Update and commit the PHP API inventory with --record-sdk before tagging a release." >&2
+                exit 1
+              fi
+            fi
+          fi
+
+          tag="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -rs --arg current "$current_tag" '
+              add | map(select(.draft == false and .prerelease == false and .tag_name != $current))
+              | sort_by(.published_at) | last | .tag_name // empty
+            ')"
+          previous_api=material/openapi/php-api.json
+          previous_names=material/openapi/php-names.json
+          if [[ -n "$tag" ]]; then
+            git fetch --no-tags --depth=1 origin "refs/tags/$tag"
+            previous_api="$RUNNER_TEMP/release-php-api.json"
+            previous_names="$RUNNER_TEMP/release-php-names.json"
+            git show FETCH_HEAD:material/openapi/php-api.json > "$previous_api"
+            git show FETCH_HEAD:material/openapi/php-names.json > "$previous_names"
+          else
+            tag=Greenfield-Basis
+          fi
+          php ./material/openapi/check-sdk-api.php "$previous_api" build-packages/php-api.json \
+            "$previous_names" material/openapi/php-names.json "$tag" "$PACKAGE_VERSION"
 
       - name: Validate SDK and runtime packages before upload
         shell: bash
