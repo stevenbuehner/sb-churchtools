@@ -27,10 +27,12 @@ COMPOSER_VENDOR_DIR="$work_dir/package-autoload" \
 name="$(jq -er '.name' "$manifest")"
 version="$(jq -er '.version' "$manifest")"
 mkdir "$work_dir/consumer"
-jq -n --arg name "$name" --arg version "$version" --arg package_dir "$package_dir" '
+jq -n --arg name "$name" --arg version "$version" --arg package_paths "$(dirname "$package_dir")/churchtools-*" '
   {
-    repositories: [{type: "path", url: $package_dir, options: {symlink: false}}],
-    require: {($name): $version}
+    repositories: [{type: "path", url: $package_paths, options: {symlink: false}}],
+    require: {($name): $version},
+    "minimum-stability": "dev",
+    "prefer-stable": true
   }
 ' > "$work_dir/consumer/composer.json"
 

@@ -35,7 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
-      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -60,18 +59,11 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Build package matrix from split config
-        id: matrix
-        shell: bash
-        run: |
-          MATRIX="$(jq -c '{include: [.packages[] | {name: .name}]}' material/openapi/split-packages.json)"
-          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
-          echo "$MATRIX"
-
-      - name: Setup PHP for splitting
+      - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
+          extensions: curl, json, mbstring
           tools: composer:v2
           coverage: none
 
@@ -97,8 +89,65 @@ jobs:
           overwrite: true
           if-no-files-found: warn
 
-      - name: Validate runtime package
-        run: bash ./material/openapi/check-package.sh packages/churchtools-runtime-client
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install openapi-generator CLI
+        shell: bash
+        run: |
+          version="$(cat material/openapi/generator-version.txt)"
+          jar="$RUNNER_TEMP/openapi-generator-cli.jar"
+          curl -fsSL "https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar" -o "$jar"
+          echo "OPENAPI_GENERATOR_JAR=$jar" >> "$GITHUB_ENV"
+
+      - name: Generate the full SDK once
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          php ./material/openapi/generate-packages.php \
+            --use-existing-splits \
+            --version="$PACKAGE_VERSION"
+
+      - name: Read generated package matrix
+        id: matrix
+        shell: bash
+        run: |
+          matrix="$(jq -ce . build-packages/package-matrix.json)"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+      - name: Validate SDK and runtime packages before upload
+        shell: bash
+        run: |
+          jq -r '.include[].name' build-packages/package-matrix.json |
+            while IFS= read -r package; do
+              bash ./material/openapi/check-package.sh "build-packages/$package"
+            done
+          bash ./material/openapi/check-package.sh packages/churchtools-runtime-client
+
+      - name: Upload SDK workspace for package validation
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdk-build-workspace
+          path: build-packages/
+          if-no-files-found: error
+
+      - name: Upload SDK tests
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdk-tests
+          path: build-tests/
+          if-no-files-found: ignore
+
+      - name: Upload SDK documentation
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdk-docs
+          path: build-docs/
+          if-no-files-found: ignore
 
       - name: Upload runtime package artifact
         uses: actions/upload-artifact@v6
@@ -119,49 +168,15 @@ jobs:
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
     env:
       PACKAGE_NAME: ${{ matrix.name }}
-      PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Download shared OpenAPI splits
+      - name: Download SDK workspace
         uses: actions/download-artifact@v8
         with:
-          name: openapi-splits
-          path: build-splits/
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.2"
-          extensions: curl, json, mbstring
-          tools: composer:v2
-          coverage: none
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Install openapi-generator CLI
-        shell: bash
-        run: |
-          version="$(cat material/openapi/generator-version.txt)"
-          jar="$RUNNER_TEMP/openapi-generator-cli.jar"
-          curl -fsSL "https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar" -o "$jar"
-          echo "OPENAPI_GENERATOR_JAR=$jar" >> "$GITHUB_ENV"
-
-      - name: Generate selected package (with tests)
-        shell: bash
-        run: |
-          php ./material/openapi/generate-packages.php \
-            --use-existing-splits \
-            --version="${PACKAGE_VERSION}" \
-            --package="${PACKAGE_NAME}"
-
-      - name: Validate generated package
-        run: bash ./material/openapi/check-package.sh "build-packages/$PACKAGE_NAME"
+          name: sdk-build-workspace
+          path: build-packages/
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v6
@@ -171,17 +186,3 @@ jobs:
             build-packages/${{ env.PACKAGE_NAME }}
             !build-packages/${{ env.PACKAGE_NAME }}/vendor/**
           if-no-files-found: error
-
-      - name: Upload package tests artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: tests-${{ env.PACKAGE_NAME }}
-          path: build-tests/${{ env.PACKAGE_NAME }}
-          if-no-files-found: ignore
-
-      - name: Upload package docs artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: docs-${{ env.PACKAGE_NAME }}
-          path: build-docs/${{ env.PACKAGE_NAME }}
-          if-no-files-found: ignore
