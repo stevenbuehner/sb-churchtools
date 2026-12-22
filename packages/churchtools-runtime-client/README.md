@@ -115,7 +115,7 @@ $response = (new GroupsApi($client, $config))->callGetGroups();
 
 `login()` und `isAuthenticated()` prüfen auch hier die Anmeldung über `GET /whoami`. `logout()` beendet die aktuelle Session. Ein weiterhin konfigurierter Login-Token bleibt verwendbar und kann die nächste Anfrage erneut authentifizieren.
 
-Die [SDK-Kurzanleitung](../../README.md#schnellstart-mit-login-token) zeigt auch die Token-Konfiguration direkt im generierten Client.
+Die [SDK-Kurzanleitung](../../README.md#client-mit-login-token) zeigt auch die Token-Konfiguration direkt im generierten Client.
 
 ## Timeouts und Wiederholungen
 

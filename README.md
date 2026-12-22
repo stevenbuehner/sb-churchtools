@@ -27,7 +27,7 @@ composer require "stevenbuehner/churchtools-people:$SDK_VERSION" \
 
 Bei einem stabilen Release genügt die Anforderung des Fachpakets, sobald Composer beide Pakete aus derselben SDK-Version beziehen kann. Für Entwicklungsbuilds gibt die Anwendung auch die konkrete Dev-Version von Common an. [Lokale Generierung und Vorbereitung für Packagist](material/README.md)
 
-## Schnellstart mit Login-Token
+## Client mit Login-Token
 
 ```php
 <?php
@@ -52,7 +52,83 @@ $page = $people->callGetPersons(fieldLimit: 5);
 echo count($page->getFieldData() ?? []), PHP_EOL;
 ```
 
-Für die nächste Seite übergibst du `fieldPage: 2`. Weitere Fachpakete verwenden dasselbe `Configuration`-Objekt. Installiere `churchtools-auth` für die generierten Login- oder `whoami`-Endpunkte. Für Passwort-Login und Cookies oder einen wiederverwendbaren Guzzle-Client mit Login-Token findest du die Beispiele im [Runtime-Paket](packages/churchtools-runtime-client/README.md).
+Dasselbe `Configuration`-Objekt kannst du an weitere Fachpakete übergeben. Die Runtime bietet außerdem einen [Guzzle-Client mit Login-Token](packages/churchtools-runtime-client/README.md#guzzle-client-mit-login-token), den du mit konfigurierbaren Timeouts und Retries verwenden kannst.
+
+## Client mit Benutzername und Passwort
+
+Entpacke zusätzlich das Artefakt `package-churchtools-runtime-client` in das Composer-Paketverzeichnis aus dem Installationsbeispiel. Installiere `stevenbuehner/churchtools-runtime-client` in der Version aus seinem Manifest und setze `CHURCHTOOLS_USERNAME` und `CHURCHTOOLS_PASSWORD` in der Umgebung deiner Anwendung.
+
+```php
+<?php
+
+use GuzzleHttp\Cookie\CookieJar;
+use StevenBuehner\ChurchTools\Api\PeopleApi;
+use StevenBuehner\ChurchTools\Configuration;
+use StevenBuehner\ChurchtoolsRuntimeClient\ChurchToolsUserAuthenticatedClient;
+use StevenBuehner\ChurchtoolsRuntimeClient\ClientConfigInterface;
+
+require __DIR__ . '/vendor/autoload.php';
+
+$username = getenv('CHURCHTOOLS_USERNAME');
+$password = getenv('CHURCHTOOLS_PASSWORD');
+if ($username === false || $username === '' || $password === false || $password === '') {
+    throw new RuntimeException('ChurchTools-Zugangsdaten fehlen.');
+}
+
+$config = new Configuration();
+$config->setHost('https://deine-gemeinde.church.tools/api');
+$config->setUsername($username);
+$config->setPassword($password);
+
+$runtimeConfig = new class ($config) implements ClientConfigInterface {
+    public function __construct(private Configuration $config) {}
+
+    public function getHost(): string { return $this->config->getHost(); }
+    public function getUsername(): string { return (string) $this->config->getUsername(); }
+    public function getPassword(): string { return (string) $this->config->getPassword(); }
+    public function getAccessToken(): string { return ''; }
+};
+
+$client = new ChurchToolsUserAuthenticatedClient($runtimeConfig, new CookieJar());
+if (!$client->login()) {
+    throw new RuntimeException('Die Anmeldung wurde abgelehnt oder erfordert einen zweiten Faktor.');
+}
+
+$people = new PeopleApi($client, $config);
+$page = $people->callGetPersons(fieldLimit: 5);
+echo count($page->getFieldData() ?? []), PHP_EOL;
+```
+
+Übergib denselben `$client` an weitere API-Klassen, damit sie dieselbe Cookie-Session verwenden. Mit `$client->logout()` beendest du die Sitzung nach dem letzten Aufruf. Die generierten Endpunkte für eine Zwei-Faktor-Anmeldung liegen in `churchtools-auth`. [Runtime-Optionen und Cookie-Speicherung](packages/churchtools-runtime-client/README.md)
+
+## Personen seitenweise durchlaufen
+
+Verwende `$people` aus einem der beiden Login-Beispiele. Die Antwort enthält in `meta.pagination.lastPage` die Nummer der letzten Seite.
+
+```php
+for ($pageNumber = 1; ; $pageNumber++) {
+    $response = $people->callGetPersons(fieldPage: $pageNumber, fieldLimit: 100);
+
+    foreach ($response->getFieldData() ?? [] as $person) {
+        printf("%d: %s %s\n", $person->getFieldId(), $person->getFieldFirstName(), $person->getFieldLastName());
+    }
+
+    if ($pageNumber >= $response->getFieldMeta()->getFieldPagination()->getFieldLastPage()) {
+        break;
+    }
+}
+```
+
+## Gruppe anhand ihrer ID abrufen
+
+Installiere zusätzlich `stevenbuehner/churchtools-groups` in derselben SDK-Version. Verwende `$config` aus einem der Login-Beispiele und beim Passwort-Login auch den dort erstellten `$client`. Ersetze `42` durch die ID einer Gruppe, auf die dein Konto Zugriff hat.
+
+```php
+$groups = new \StevenBuehner\ChurchTools\Api\GroupsApi($client ?? null, $config);
+$group = $groups->callGetGroupsGroupId(fieldGroupId: 42)->getFieldData();
+
+printf("%d: %s\n", $group->getFieldId(), $group->getFieldName());
+```
 
 ## Versionen und Entwicklung
 
