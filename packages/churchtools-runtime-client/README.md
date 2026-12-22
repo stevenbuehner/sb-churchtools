@@ -76,6 +76,10 @@ $personApi = new PeopleApi($client, $config);
 $response = $personApi->callGetPersons();
 ```
 
+Verwende pro Instanz und Konto einen eigenen Cookie-Jar. `login()` prüft zuerst per `GET /whoami`, ob die Cookie-Session noch gültig ist. Nach dem Passwort-Login prüft es die neue Session ebenfalls. Ungültige Zugangsdaten und ausstehende Zwei-Faktor-Schritte ergeben `false`. Für Zwei-Faktor-Anmeldung kannst du die Endpunkte aus `churchtools-auth` mit demselben Client und Cookie-Jar verwenden. Transportfehler und unerwartete Antworten werden als Exceptions gemeldet.
+
+Mit `$client->isAuthenticated()` prüfst du den aktuellen Status jederzeit. `$client->logout()` sendet `POST /logout` und leert den lokalen Cookie-Jar auch dann, wenn der Serveraufruf fehlschlägt. Bei einem Fehler kannst du aus der Exception erkennen, dass die serverseitige Abmeldung unbestätigt ist.
+
 ## Guzzle-Client mit Login-Token
 
 Dieses Beispiel benötigt `stevenbuehner/churchtools-groups` und verwendet den `RuntimeConfigAdapter` von oben. Der Client setzt für die konfigurierte Instanz den Header `Authorization: Login <token>`. Ein expliziter `Authorization`-Header oder `login_token` hat Vorrang.
@@ -102,5 +106,7 @@ $config->setAccessToken($token);
 $client = new ChurchToolsTokenAuthenticatedClient(new RuntimeConfigAdapter($config), new CookieJar());
 $response = (new GroupsApi($client, $config))->callGetGroups();
 ```
+
+`login()` und `isAuthenticated()` prüfen auch hier die Anmeldung über `GET /whoami`. `logout()` beendet die aktuelle Session. Ein weiterhin konfigurierter Login-Token bleibt verwendbar und kann die nächste Anfrage erneut authentifizieren.
 
 Die [SDK-Kurzanleitung](../../README.md#schnellstart-mit-login-token) zeigt auch die Token-Konfiguration direkt im generierten Client.

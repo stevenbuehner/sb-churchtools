@@ -4,45 +4,38 @@ declare(strict_types=1);
 
 namespace StevenBuehner\ChurchtoolsRuntimeClient;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Cookie\CookieJarInterface;
 use GuzzleHttp\RequestOptions;
+use RuntimeException;
+use UnexpectedValueException;
 
-class ChurchToolsUserAuthenticatedClient extends Client implements ChurchToolsClientInterface
+class ChurchToolsUserAuthenticatedClient extends AbstractChurchToolsClient
 {
-    private ClientConfigInterface $config;
-    private CookieJarInterface $cookieJar;
-    private bool $isLoggedIn = false;
-
-    public function __construct(ClientConfigInterface $config, CookieJarInterface $cookieJar, array $nativeParams = [])
-    {
-        $params = array_merge(['cookies' => $cookieJar], $nativeParams);
-        parent::__construct($params);
-        $this->config = $config;
-        $this->cookieJar = $cookieJar;
-    }
-
     public function login(): bool
     {
-        if ($this->isLoggedIn) {
+        if ($this->isAuthenticated()) {
             return true;
         }
 
-        $response = $this->request('POST', rtrim($this->config->getHost(), '/') . '/login', [
+        $response = $this->authRequest('POST', '/login', [
             RequestOptions::JSON => [
                 'username' => $this->config->getUsername(),
                 'password' => $this->config->getPassword(),
             ],
         ]);
 
-        $this->isLoggedIn = $response->getStatusCode() === 200;
-        return $this->isLoggedIn;
-    }
+        $status = $response->getStatusCode();
+        if ($status === 400) {
+            return false;
+        }
+        if ($status !== 200) {
+            throw new RuntimeException("ChurchTools POST /login returned HTTP {$status}.", $status);
+        }
 
-    public function logout(): void
-    {
-        $this->cookieJar->clear();
-        $this->isLoggedIn = false;
+        $data = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        return match ($data['data']['status'] ?? null) {
+            'success' => $this->isAuthenticated(),
+            'totp', 'twoFactorSetup' => false,
+            default => throw new UnexpectedValueException('ChurchTools POST /login returned an unknown login status.'),
+        };
     }
 }
-
