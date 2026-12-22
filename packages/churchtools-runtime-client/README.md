@@ -16,7 +16,7 @@ Die generierten Paket-Bibliotheken enthalten Endpunkte/Modelle, aber keine komfo
 
 ## Installation
 
-Registriere zuerst den lokalen Paketordner oder die entpackten CI-Artefakte im Composer-Projekt deiner Anwendung. [Installationsanleitung](../../README.md#installation-mit-composer)
+Registriere zuerst den lokalen Paketordner oder die entpackten CI-Artefakte im Composer-Projekt deiner Anwendung. Für die Runtime lade das Artefakt `package-churchtools-runtime-client` herunter. [Installationsanleitung](../../README.md#installation)
 
 ```bash
 composer require 'stevenbuehner/churchtools-runtime-client:^0.1.0'
@@ -44,7 +44,7 @@ final class RuntimeConfigAdapter implements ClientConfigInterface
 }
 ```
 
-## Beispiel: Username/Password
+## Passwort-Login mit Cookie-Session
 
 ```php
 <?php
@@ -57,37 +57,50 @@ use StevenBuehner\ChurchtoolsRuntimeClient\ChurchToolsUserAuthenticatedClient;
 
 $config = Configuration::getDefaultConfiguration();
 $config->setHost('https://slug.church.tools/api');
-$config->setUsername('username');
-$config->setPassword('password');
+$username = getenv('CHURCHTOOLS_USERNAME');
+$password = getenv('CHURCHTOOLS_PASSWORD');
+if ($username === false || $username === '' || $password === false || $password === '') {
+    throw new RuntimeException('ChurchTools-Zugangsdaten fehlen.');
+}
+$config->setUsername($username);
+$config->setPassword($password);
 
 $runtimeConfig = new RuntimeConfigAdapter($config);
 $cookieJar = new CookieJar();
 $client = new ChurchToolsUserAuthenticatedClient($runtimeConfig, $cookieJar);
-$client->login();
+if (!$client->login()) {
+    throw new RuntimeException('ChurchTools-Login fehlgeschlagen.');
+}
 
 $personApi = new PeopleApi($client, $config);
 $response = $personApi->callGetPersons();
 ```
 
-## Beispiel: Access-Token
+## Guzzle-Client mit Login-Token
+
+Dieses Beispiel benötigt `stevenbuehner/churchtools-groups` und verwendet den `RuntimeConfigAdapter` von oben. Der Client setzt für die konfigurierte Instanz den Header `Authorization: Login <token>`. Ein expliziter `Authorization`-Header oder `login_token` hat Vorrang.
 
 ```php
 <?php
-require_once __DIR__ . '/vendor/autoload.php';
 
+use GuzzleHttp\Cookie\CookieJar;
 use StevenBuehner\ChurchTools\Api\GroupsApi;
 use StevenBuehner\ChurchTools\Configuration;
+use StevenBuehner\ChurchtoolsRuntimeClient\ChurchToolsTokenAuthenticatedClient;
 
-$config = Configuration::getDefaultConfiguration();
+require_once __DIR__ . '/vendor/autoload.php';
+
+$token = getenv('CHURCHTOOLS_TOKEN');
+if ($token === false || $token === '') {
+    throw new RuntimeException('CHURCHTOOLS_TOKEN fehlt.');
+}
+
+$config = new Configuration();
 $config->setHost('https://slug.church.tools/api');
-$config->setApiKey('Authorization', 'token');
-$config->setApiKeyPrefix('Authorization', 'Login');
+$config->setAccessToken($token);
 
-$groupApi = new GroupsApi(config: $config);
-$response = $groupApi->callGetGroups();
+$client = new ChurchToolsTokenAuthenticatedClient(new RuntimeConfigAdapter($config), new CookieJar());
+$response = (new GroupsApi($client, $config))->callGetGroups();
 ```
 
-## Hinweise
-
-- Die Runtime-Klassen sind absichtlich schlank und transportieren nur Auth-/Cookie-/Client-Basics.
-- Fachliche Endpunkte liegen weiterhin in den generierten Paket-Bibliotheken.
+Die [SDK-Kurzanleitung](../../README.md#schnellstart-mit-login-token) zeigt auch die Token-Konfiguration direkt im generierten Client.

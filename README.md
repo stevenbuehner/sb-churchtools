@@ -1,68 +1,61 @@
-# sb-churchtools-api
+# ChurchTools PHP SDK
 
-## Projektstatus
+Greife aus PHP auf die REST-API deiner ChurchTools-Instanz zu. Installiere dafür die Fachpakete, deren Endpunkte du brauchst, etwa `churchtools-people`, `churchtools-events` oder `churchtools-sync`.
 
-Dieses Projekt wurde von einem einzelnen, großen PHP-Client auf mehrere eigenständige Composer-Pakete umgestellt.
+> [!IMPORTANT]
+> **Umstieg von `stevenbuehner/sb-churchtools-api`**
+>
+> - Ersetze das bisherige Einzelpaket durch die benötigten Fachpakete. `churchtools-common` liefert die gemeinsamen Modelle und wird von Composer als Abhängigkeit installiert.
+> - Passe Aufrufe und Imports an. Aus `PersonApi::getAllPersons()` wird `PeopleApi::callGetPersons()`, und die Antwortdaten stehen in `getFieldData()`. Die optionalen Authentifizierungshelfer liegen jetzt im Paket `churchtools-runtime-client` unter `StevenBuehner\ChurchtoolsRuntimeClient`.
+> - Setze den Login-Token am generierten Client über den Header `Authorization` mit dem Präfix `Login`. Der Schnellstart zeigt die beiden Konfigurationsaufrufe.
+> - Die Mindestversion ist PHP 8.2. Für Guzzle PSR-7 benötigt das SDK die 2er-Reihe.
 
-Die bisherige Nutzung als monolithisches Paket (`stevenbuehner/sb-churchtools-api`) ist damit abgelöst.
+## Installation
 
-## Neue Struktur
+Du brauchst Composer und die PHP-Erweiterungen `curl`, `json` und `mbstring`.
 
-- Dieses Repository ist jetzt primär das **Generator-/Orchestrator-Repo**.
-- Die OpenAPI-Spezifikation liegt versioniert unter:
-  - `material/openapi/openapi.json`
-- Ein Generatorlauf erstellt die PHP-Klassen. Der Build verteilt sie auf Fachpakete wie `churchtools-auth` und `churchtools-people` sowie das gemeinsame Paket `churchtools-common`.
-- Zusätzlich gibt es ein separates Runtime-Paket mit den Client-Helfern:
-  - `packages/churchtools-runtime-client`
+Lade aus einem [GitHub-Actions-Lauf](https://github.com/stevenbuehner/sb-churchtools/actions/workflows/generate-packages.yml) die Artefakte `package-churchtools-people` und `package-churchtools-common` herunter. Entpacke jedes ZIP in einen eigenen Unterordner von `churchtools-packages/` in deiner Anwendung, sodass in jedem Paketordner direkt eine `composer.json` liegt.
 
-## Workflow
+Führe in deiner Anwendung Folgendes aus. Setze `SDK_VERSION` auf die Version aus den Paket-Manifesten.
 
-1. Mit `./fetch-openapi.sh` den öffentlichen OpenAPI-Stand abrufen, validieren und vergleichen. Mit `./fetch-openapi.sh --apply` den Snapshot und die zugehörige Instanzversion aus `/api/info` übernehmen. [Abrufoptionen](material/README.md#1-openapi-spezifikation-abrufen-und-übernehmen)
-2. Änderungen in diesem Repository committen.
-3. Nach GitHub pushen.
-4. GitHub Actions generiert das SDK einmal, prüft die Composer-Pakete und stellt sie samt Runtime als Workflow-Artefakte bereit.
-
-## Installation mit Composer
-
-Die generierten Clients benötigen PHP 8.2 oder neuer innerhalb der 8er-Reihe sowie die PHP-Erweiterungen `curl`, `json` und `mbstring`. Wähle eine Quelle für die Pakete.
-
-- **Lokaler Checkout.** Erzeuge die Clients mit `./update.sh --no-tests --version 1.2.3`. Registriere im Composer-Projekt der Anwendung zwei `path`-Repositories für `/pfad/zum/checkout/build-packages/*` und `/pfad/zum/checkout/packages/churchtools-runtime-client`.
-- **GitHub Actions.** Lade aus demselben Workflow-Lauf die benötigten `package-*`-Artefakte herunter, etwa `package-churchtools-people`, `package-churchtools-common`, `package-churchtools-auth` und `package-churchtools-runtime-client`. Entpacke jedes Artefakt in einen eigenen Unterordner von `churchtools-packages/` im Composer-Projekt der Anwendung. Die jeweilige Paket-`composer.json` muss direkt im Unterordner liegen.
-
-Für die entpackten Artefakte sieht die entsprechende Konfiguration der Anwendung zum Beispiel so aus.
-
-```json
-{
-  "repositories": [
-    { "type": "path", "url": "churchtools-packages/*" }
-  ],
-  "require": {
-    "stevenbuehner/churchtools-people": "1.2.3",
-    "stevenbuehner/churchtools-auth": "1.2.3",
-    "stevenbuehner/churchtools-runtime-client": "^0.1.0"
-  }
-}
+```bash
+SDK_VERSION=dev-build-12345-1
+composer config repositories.churchtools path 'churchtools-packages/*'
+composer require "stevenbuehner/churchtools-people:$SDK_VERSION" \
+  "stevenbuehner/churchtools-common:$SDK_VERSION"
 ```
 
-Übernimm die Versionsnummer der generierten Clients aus ihren Manifesten. Wenn kein Lockfile der Anwendung vorliegt, löst `composer install` die Abhängigkeiten erstmals auf. Bei einer bestehenden Anwendung verwende `composer update` für die hinzugefügten oder aktualisierten ChurchTools-Pakete und committe das aktualisierte Lockfile.
+Bei einem stabilen Release genügt die Anforderung des Fachpakets, sobald Composer beide Pakete aus derselben SDK-Version beziehen kann. Für Entwicklungsbuilds gibt die Anwendung auch die konkrete Dev-Version von Common an. [Lokale Generierung und Vorbereitung für Packagist](material/README.md)
 
-Die Fachpakete deklarieren `churchtools-common` aus demselben SDK-Build als Composer-Abhängigkeit, sobald sie dessen Klassen verwenden. Stelle dieses Paket ebenfalls im Path-Repository bereit. Seine Modelle und Hilfsklassen liegen gemeinsam unter `StevenBuehner\ChurchTools`. Füge `churchtools-auth` hinzu, wenn du dessen generierte Login- und Session-Endpunkte aufrufen möchtest. Füge die Runtime hinzu, wenn du ihre Guzzle-Clients für Token oder Cookie-Sessions verwenden möchtest. Ihr Guzzle-Client kann direkt an eine generierte API-Klasse übergeben werden. [Runtime-Beispiele](packages/churchtools-runtime-client/README.md)
+## Schnellstart mit Login-Token
 
-## Paketversionen
+```php
+<?php
 
-- Stabile Releases verwenden `version` aus `/api/info`. Der Abruf speichert Version, Build und SHA-256 des OpenAPI-Snapshots in `material/openapi/snapshot-version.json`. Ein Tag wie `v3.140.2` muss zur gespeicherten Version und zum exakten Snapshot passen. In diesem Build erhalten alle Fachpakete, Auth, Common und Runtime diese Version.
-- Lokale SDK-Builds ohne Versionsangabe verwenden `dev-local`, CI-Entwicklungsbuilds `dev-build-<run-id>-<run-attempt>`. Für einen Entwicklungsbuild gib im `require` dieselbe konkrete `dev-…`-Version für Fachpaket und Common an. Die Runtime hat in Entwicklungsläufen die Version aus ihrem Quellmanifest. Für Vorschau-Builds kannst du eine Version explizit übergeben.
-- GitHub Actions stellt die Dateien zum Download bereit. Die Vorbereitung für eine spätere Veröffentlichung auf Packagist ist im [Release-Ablauf](material/README.md#stabiler-release-für-packagist) beschrieben.
+use StevenBuehner\ChurchTools\Api\PeopleApi;
+use StevenBuehner\ChurchTools\Configuration;
 
-## Kompatibilität bei Spec-Updates
+require __DIR__ . '/vendor/autoload.php';
 
-Führe nach einem OpenAPI-Update `./update.sh --no-tests --record-sdk` aus. Prüfe und committe den aktualisierten Snapshot, das Namensregister und das PHP-API-Inventar. Vor einem stabilen Versions-Tag muss das Inventar dem Build entsprechen.
+$token = getenv('CHURCHTOOLS_TOKEN');
+if ($token === false || $token === '') {
+    throw new RuntimeException('CHURCHTOOLS_TOKEN fehlt.');
+}
 
-Die CI vergleicht den Build mit dem Tag des zuletzt veröffentlichten stabilen GitHub-Releases. Neue Operationen und Klassen sind zulässig. Geänderte oder entfernte öffentliche Signaturen benötigen eine höhere SDK-Hauptversion. Vergebene Namen bleiben auch nach dem Entfernen einer Operation oder eines Modells reserviert. [Details zum Generator-Workflow](material/README.md#php-schnittstelle-festschreiben)
+$config = new Configuration();
+$config->setHost('https://deine-gemeinde.church.tools/api');
+$config->setApiKey('Authorization', $token);
+$config->setApiKeyPrefix('Authorization', 'Login');
 
-## Wichtige Pfade
+$people = new PeopleApi(config: $config);
+$page = $people->callGetPersons(fieldLimit: 5);
+echo count($page->getFieldData() ?? []), PHP_EOL;
+```
 
-- Split-Artefakte (temporär): `build-splits/`
-- Generierte Pakete: `build-packages/`
-- Test-Artefakte: `build-tests/`
-- Doku-Artefakte: `build-docs/`
+Für die nächste Seite übergibst du `fieldPage: 2`. Weitere Fachpakete verwenden dasselbe `Configuration`-Objekt. Installiere `churchtools-auth` für die generierten Login- oder `whoami`-Endpunkte. Für Passwort-Login und Cookies oder einen wiederverwendbaren Guzzle-Client mit Login-Token findest du die Beispiele im [Runtime-Paket](packages/churchtools-runtime-client/README.md).
+
+## Versionen und Entwicklung
+
+Stabile SDK-Versionen folgen der ChurchTools-Version aus `/api/info`. Der Abruf speichert sie zusammen mit dem zugehörigen OpenAPI-Snapshot. Die CI prüft Paketinstallation und öffentliche PHP-Signaturen vor der Bereitstellung.
+
+Der [Generator-Workflow](material/README.md) beschreibt den Abruf, die lokale Generierung, das Namensregister und den Release-Ablauf.
