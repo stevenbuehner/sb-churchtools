@@ -9,6 +9,7 @@ use GuzzleHttp\Cookie\CookieJarInterface;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\RequestOptions;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use UnexpectedValueException;
 
@@ -22,6 +23,7 @@ abstract class AbstractChurchToolsClient extends Client implements ChurchToolsCl
         CookieJarInterface $cookieJar,
         array $nativeParams = [],
         int $maxRetries = 2,
+        ?LoggerInterface $logger = null,
     ) {
         $this->cookieJar = ($nativeParams['cookies'] ?? null) instanceof CookieJarInterface
             ? $nativeParams['cookies']
@@ -33,10 +35,15 @@ abstract class AbstractChurchToolsClient extends Client implements ChurchToolsCl
         ], $nativeParams);
 
         $retryPolicy = new RetryPolicy($maxRetries);
-        if ($maxRetries > 0) {
+        if ($maxRetries > 0 || $logger !== null) {
             $handler = $params['handler'] ?? null;
             $stack = $handler instanceof HandlerStack ? clone $handler : HandlerStack::create($handler);
-            $stack->push($retryPolicy, 'churchtools_retry');
+            if ($logger !== null) {
+                $stack->push(new RequestLogger($logger), 'churchtools_log');
+            }
+            if ($maxRetries > 0) {
+                $stack->push($retryPolicy, 'churchtools_retry');
+            }
             $params['handler'] = $stack;
         }
         parent::__construct($params);

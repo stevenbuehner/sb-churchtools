@@ -10,6 +10,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Query;
 use GuzzleHttp\Psr7\Utils;
 use Psr\Http\Message\RequestInterface;
+use Psr\Log\LoggerInterface;
 
 class ChurchToolsTokenAuthenticatedClient extends AbstractChurchToolsClient
 {
@@ -18,6 +19,7 @@ class ChurchToolsTokenAuthenticatedClient extends AbstractChurchToolsClient
         CookieJarInterface $cookieJar,
         array $nativeParams = [],
         int $maxRetries = 2,
+        ?LoggerInterface $logger = null,
     ) {
         $origin = Utils::uriFor($config->getHost());
         $params = array_merge([
@@ -41,7 +43,7 @@ class ChurchToolsTokenAuthenticatedClient extends AbstractChurchToolsClient
             return $token === '' ? $request : $request->withHeader('Authorization', 'Login ' . $token);
         }), 'churchtools_login_token');
         $params['handler'] = $stack;
-        parent::__construct($config, $cookieJar, $params, $maxRetries);
+        parent::__construct($config, $cookieJar, $params, $maxRetries, $logger);
     }
 
     public function login(): bool

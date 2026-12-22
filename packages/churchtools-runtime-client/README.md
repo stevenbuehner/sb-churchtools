@@ -131,3 +131,13 @@ $client = new ChurchToolsTokenAuthenticatedClient(
 ```
 
 Standardmäßig wiederholt die Runtime Anfragen bis zu zweimal bei HTTP 429 oder 503. Das gilt für GET, HEAD und OPTIONS mit leerem Request-Body und ohne Download-Stream, eigenes Ausgabeziel oder `on_headers`-Callback. `Retry-After` kann eine Sekundenangabe oder ein HTTP-Datum sein. Bei mehr als 30 Sekunden Wartezeit gibt die Runtime die Antwort direkt an den Aufrufer weiter. Ohne verwertbaren Header wartet sie kurz mit exponentiellem Backoff und Zufallsanteil. Mit `maxRetries: 0` deaktivierst du Retries am Client. Bei direkten Guzzle-Aufrufen kannst du sie auch pro Anfrage mit `['churchtools_retry' => false]` ausschalten.
+
+## PSR-3-Logging
+
+Übergib den `Psr\Log\LoggerInterface` deiner Anwendung über den optionalen Parameter `logger`. Das funktioniert mit beiden Runtime-Clients.
+
+```php
+$client = new ChurchToolsTokenAuthenticatedClient($runtimeConfig, new CookieJar(), logger: $logger);
+```
+
+Der Logger erhält die lokale Anfrage-ID, HTTP-Methode, Laufzeit inklusive etwaiger Retries und den abschließenden HTTP-Status, sofern eine Antwort vorliegt. URLs, Header, Nutzdaten und Exception-Texte bleiben aus den Einträgen ausgeschlossen.
