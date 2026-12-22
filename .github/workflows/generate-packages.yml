@@ -1,8 +1,14 @@
 name: Generate ChurchTools Packages
 
 on:
+  schedule:
+    - cron: '37 3 * * *'
   workflow_dispatch:
     inputs:
+      publish:
+        description: "Publish from the default branch. Leave version empty for a new snapshot."
+        default: false
+        type: boolean
       version:
         description: "SDK version (e.g. 1.2.3). Leave empty for tag or development version."
         required: false
@@ -19,6 +25,7 @@ on:
         type: boolean
   push:
     branches:
+      - main
       - master
       - develop
       - feature/sub-components
@@ -27,11 +34,23 @@ on:
     paths:
       - "material/openapi/**"
       - "packages/churchtools-runtime-client/**"
+      - "fetch-openapi.sh"
       - "update.sh"
       - ".github/workflows/generate-packages.yml"
 
+concurrency:
+  group: ${{ (github.event_name == 'schedule' || inputs.publish) && 'churchtools-sdk-release' || format('churchtools-sdk-build-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PUBLISH_RELEASE: ${{ github.event_name == 'schedule' || inputs.publish || false }}
+
 jobs:
   prepare:
+    if: github.event_name != 'schedule' || vars.PACKAGIST_APP_CLIENT_ID != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -39,6 +58,10 @@ jobs:
       OPENAPI_FILE: ${{ inputs.openapi_file || 'material/openapi/openapi.json' }}
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
+      publish: ${{ steps.version.outputs.publish }}
+      version: ${{ steps.version.outputs.version }}
+      frozen: ${{ steps.version.outputs.frozen }}
+      source_sha: ${{ steps.version.outputs.source_sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -51,12 +74,48 @@ jobs:
           tools: composer:v2
           coverage: none
 
+      - name: Read compatibility baseline
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current_tag=""
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            current_tag="$GITHUB_REF_NAME"
+          fi
+          tag="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -rs --arg current "$current_tag" '
+              add | map(select(.draft == false and .prerelease == false and .tag_name != $current))
+              | sort_by(.published_at) | last | .tag_name // empty
+            ')"
+          if [[ -n "$tag" ]]; then
+            git fetch --no-tags --depth=1 origin "refs/tags/$tag"
+            git show FETCH_HEAD:material/openapi/php-api.json > "$RUNNER_TEMP/release-php-api.json"
+            git show FETCH_HEAD:material/openapi/php-names.json > "$RUNNER_TEMP/release-php-names.json"
+            printf 'PREVIOUS_RELEASE_COMMIT=%s\n' "$(git rev-parse 'FETCH_HEAD^{commit}')" >> "$GITHUB_ENV"
+          else
+            cp material/openapi/php-api.json "$RUNNER_TEMP/release-php-api.json"
+            cp material/openapi/php-names.json "$RUNNER_TEMP/release-php-names.json"
+          fi
+          printf 'PREVIOUS_RELEASE_TAG=%s\n' "$tag" >> "$GITHUB_ENV"
+
       - name: Resolve version
         id: version
         shell: bash
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          APP_CLIENT_ID: ${{ vars.PACKAGIST_APP_CLIENT_ID }}
         run: |
+          if [[ "$PUBLISH_RELEASE" == true ]]; then
+            if [[ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" || -z "$APP_CLIENT_ID" ||
+                  "$OPENAPI_FILE" != material/openapi/openapi.json ]]; then
+              echo "Publishing requires the enabled release workflow on the default branch with its canonical OpenAPI path." >&2
+              exit 1
+            fi
+            bash material/openapi/prepare-release.sh
+            exit
+          fi
           stable_pattern='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
           release_pattern="${stable_pattern}"'(-(alpha|beta|RC)\.?[0-9]+)?'
           tag_version="${GITHUB_REF_NAME#v}"
@@ -82,10 +141,11 @@ jobs:
           echo "release=$release" >> "$GITHUB_OUTPUT"
 
       - name: Split OpenAPI once for the package matrix
+        if: steps.version.outputs.version != ''
         id: split
         shell: bash
         env:
-          STRICT_SPLIT: ${{ inputs.strict || false }}
+          STRICT_SPLIT: ${{ steps.version.outputs.publish == 'true' || inputs.strict || false }}
         run: |
           args=(--input="$OPENAPI_FILE")
           if [[ "$STRICT_SPLIT" == true ]]; then
@@ -103,12 +163,14 @@ jobs:
           if-no-files-found: warn
 
       - name: Setup Java
+        if: steps.version.outputs.version != ''
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Install openapi-generator CLI
+        if: steps.version.outputs.version != ''
         shell: bash
         run: |
           version="$(cat material/openapi/generator-version.txt)"
@@ -117,15 +179,23 @@ jobs:
           echo "OPENAPI_GENERATOR_JAR=$jar" >> "$GITHUB_ENV"
 
       - name: Generate the full SDK once
+        if: steps.version.outputs.version != ''
         shell: bash
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+          FROZEN: ${{ steps.version.outputs.frozen }}
         run: |
-          php ./material/openapi/generate-packages.php \
-            --use-existing-splits \
-            --version="$PACKAGE_VERSION"
+          args=(--use-existing-splits --version="$PACKAGE_VERSION")
+          if [[ "$PUBLISH_RELEASE" == true ]]; then
+            args+=(--no-run-tests)
+            if [[ "$FROZEN" == false ]]; then
+              args+=(--record-sdk)
+            fi
+          fi
+          php ./material/openapi/generate-packages.php "${args[@]}"
 
       - name: Read generated package matrix
+        if: steps.version.outputs.version != ''
         id: matrix
         shell: bash
         run: |
@@ -133,42 +203,24 @@ jobs:
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
       - name: Compare public PHP API with the last release
+        if: steps.version.outputs.version != ''
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+          FROZEN: ${{ steps.version.outputs.frozen }}
         run: |
-          current_tag=""
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            current_tag="$GITHUB_REF_NAME"
-            if [[ "${current_tag#v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              if ! cmp -s material/openapi/php-api.json build-packages/php-api.json; then
-                echo "Update and commit the PHP API inventory with --record-sdk before tagging a release." >&2
-                exit 1
-              fi
+          if [[ "$FROZEN" == true || ( "$GITHUB_REF_TYPE" == tag && "${GITHUB_REF_NAME#v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ) ]]; then
+            if ! cmp -s material/openapi/php-api.json build-packages/php-api.json; then
+              echo "The tagged PHP API inventory differs from the generated inventory." >&2
+              exit 1
             fi
           fi
-
-          tag="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
-            jq -rs --arg current "$current_tag" '
-              add | map(select(.draft == false and .prerelease == false and .tag_name != $current))
-              | sort_by(.published_at) | last | .tag_name // empty
-            ')"
-          previous_api=material/openapi/php-api.json
-          previous_names=material/openapi/php-names.json
-          if [[ -n "$tag" ]]; then
-            git fetch --no-tags --depth=1 origin "refs/tags/$tag"
-            previous_api="$RUNNER_TEMP/release-php-api.json"
-            previous_names="$RUNNER_TEMP/release-php-names.json"
-            git show FETCH_HEAD:material/openapi/php-api.json > "$previous_api"
-            git show FETCH_HEAD:material/openapi/php-names.json > "$previous_names"
-          else
-            tag=Greenfield-Basis
-          fi
-          php ./material/openapi/check-sdk-api.php "$previous_api" build-packages/php-api.json \
-            "$previous_names" material/openapi/php-names.json "$tag" "$PACKAGE_VERSION"
+          php ./material/openapi/check-sdk-api.php "$RUNNER_TEMP/release-php-api.json" build-packages/php-api.json \
+            "$RUNNER_TEMP/release-php-names.json" material/openapi/php-names.json \
+            "${PREVIOUS_RELEASE_TAG:-Greenfield-Basis}" "$PACKAGE_VERSION"
 
       - name: Validate SDK and runtime packages before upload
+        if: steps.version.outputs.version != ''
         shell: bash
         env:
           IS_RELEASE: ${{ steps.version.outputs.release }}
@@ -189,6 +241,7 @@ jobs:
           bash ./material/openapi/check-package.sh "$runtime"
 
       - name: Upload SDK workspace for package validation
+        if: steps.version.outputs.version != ''
         uses: actions/upload-artifact@v6
         with:
           name: sdk-build-workspace
@@ -197,6 +250,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload SDK tests
+        if: steps.version.outputs.version != '' && steps.version.outputs.publish != 'true'
         uses: actions/upload-artifact@v6
         with:
           name: sdk-tests
@@ -205,6 +259,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload SDK documentation
+        if: steps.version.outputs.version != ''
         uses: actions/upload-artifact@v6
         with:
           name: sdk-docs
@@ -213,6 +268,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload runtime package artifact
+        if: steps.version.outputs.version != ''
         uses: actions/upload-artifact@v6
         with:
           name: package-churchtools-runtime-client
@@ -220,8 +276,22 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+      - name: Upload the checked snapshot and name registry
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdk-release-snapshot
+          path: |
+            material/openapi/openapi.json
+            material/openapi/snapshot-version.json
+            material/openapi/php-api.json
+            material/openapi/php-names.json
+          overwrite: true
+          if-no-files-found: error
+
   package:
     needs: prepare
+    if: needs.prepare.outputs.matrix != ''
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -247,3 +317,118 @@ jobs:
             !build-packages/${{ env.PACKAGE_NAME }}/vendor/**
           overwrite: true
           if-no-files-found: error
+
+  publish:
+    needs: [prepare, package]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      RELEASE_OWNER: ${{ vars.PACKAGIST_RELEASE_OWNER || github.repository_owner }}
+    steps:
+      - name: Checkout the verified build source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+          persist-credentials: false
+
+      - name: Download the checked snapshot and registry
+        uses: actions/download-artifact@v8
+        with:
+          name: sdk-release-snapshot
+          path: ${{ runner.temp }}/release-snapshot
+
+      - name: Download the checked package workspace
+        uses: actions/download-artifact@v8
+        with:
+          name: sdk-build-workspace
+          path: ${{ runner.temp }}/release-packages
+
+      - name: Download the checked runtime
+        uses: actions/download-artifact@v8
+        with:
+          name: package-churchtools-runtime-client
+          path: ${{ runner.temp }}/release-packages/churchtools-runtime-client
+
+      - name: Determine release repository access
+        id: repos
+        shell: bash
+        run: |
+          repos="$(jq -er '
+            [.include[].name, "churchtools-runtime-client"]
+            | if all(.[]; test("^churchtools-[a-z0-9]+(-[a-z0-9]+)*$")) and length == (unique | length)
+              then join(",") else error("Invalid release repository names") end
+          ' "$RUNNER_TEMP/release-packages/package-matrix.json")"
+          printf 'names=%s\n' "$repos" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate to the package repositories
+        id: release-app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.PACKAGIST_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PACKAGIST_APP_PRIVATE_KEY }}
+          owner: ${{ env.RELEASE_OWNER }}
+          repositories: ${{ steps.repos.outputs.names }}
+          permission-contents: write
+
+      - name: Freeze the verified snapshot at the generator tag
+        id: freeze
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROZEN: ${{ needs.prepare.outputs.frozen }}
+        run: |
+          gh auth setup-git
+          tag="v$VERSION"
+          files=(openapi.json snapshot-version.json php-api.json php-names.json)
+          for file in "${files[@]}"; do
+            if [[ "$FROZEN" == true ]]; then
+              cmp "$RUNNER_TEMP/release-snapshot/$file" "material/openapi/$file"
+            else
+              cp "$RUNNER_TEMP/release-snapshot/$file" "material/openapi/$file"
+              git add -- "material/openapi/$file"
+            fi
+          done
+
+          candidate_tree="$(git write-tree)"
+          remote="$(git ls-remote --refs --tags origin "refs/tags/$tag")"
+          if [[ -n "$remote" ]]; then
+            git fetch --no-tags origin "refs/tags/$tag"
+            release_commit="$(git rev-parse 'FETCH_HEAD^{commit}')"
+            if [[ "$(git rev-parse 'FETCH_HEAD^{tree}')" != "$candidate_tree" ]]; then
+              echo "The existing tag $tag has different contents." >&2
+              exit 1
+            fi
+          elif [[ "$FROZEN" == false ]]; then
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --allow-empty -m "ChurchTools-Snapshot $VERSION für SDK-Release festschreiben"
+            git push origin "HEAD:refs/tags/$tag"
+            release_commit="$(git rev-parse HEAD)"
+          else
+            echo "The frozen generator tag $tag is missing." >&2
+            exit 1
+          fi
+          printf 'commit=%s\n' "$release_commit" >> "$GITHUB_OUTPUT"
+
+      - name: Publish package branches and immutable version tags
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.release-app.outputs.token }}
+          GENERATOR_COMMIT: ${{ steps.freeze.outputs.commit }}
+        run: bash material/openapi/publish-release.sh
+
+      - name: Publish the generator release for compatibility checks
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if release="$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease 2>/dev/null)"; then
+            jq -e '.isDraft == false and .isPrerelease == false' <<< "$release" >/dev/null
+            exit
+          fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "ChurchTools PHP SDK $VERSION" \
+            --notes "Composer-Pakete und Runtime für ChurchTools $VERSION. Der Tag enthält den geprüften OpenAPI-Snapshot, den Versionsnachweis und die PHP-Schnittstelle."
