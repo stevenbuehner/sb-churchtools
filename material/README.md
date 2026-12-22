@@ -21,7 +21,7 @@ Dieses Verzeichnis enthält die Build- und Generatorlogik, um aus der versionier
 ## Voraussetzungen
 
 - PHP 8.2+
-- `openapi-generator` CLI im PATH
+- OpenAPI Generator in der Version aus `material/openapi/generator-version.txt` als CLI im PATH oder als JAR über `OPENAPI_GENERATOR_JAR`
 - `jq`
 - `curl`
 - Java Runtime (für OpenAPI Generator)
@@ -48,6 +48,8 @@ Split prüfen:
 ```bash
 php -d memory_limit=512M ./material/openapi/split-openapi.php --input=./material/openapi/openapi.json
 ```
+
+Unzugeordnete Pfade stehen im Split-Bericht. Mit `--strict` brechen `update.sh`, der Splitter und der Generator bei solchen Pfaden ab. Beim normalen Generieren genügt der Generatoraufruf. Er erstellt den Split selbst. Mit `--use-existing-splits` verwendet er einen vorhandenen Split samt Bericht aus dem per `--splits` angegebenen Ordner.
 
 Generierung lokal prüfen (ohne Tests):
 
@@ -88,4 +90,4 @@ Der Workflow unter:
 
 - `.github/workflows/generate-packages.yml`
 
-arbeitet mit der im Repository gespeicherten OpenAPI-Datei (kein Live-Download) und baut Pakete je Segment als Matrix-Job.
+erstellt im Job `prepare` einmalig die Splits aus der im Repository gespeicherten OpenAPI-Datei. Der Workflow lädt die Splits mit Bericht als `openapi-splits` hoch und verwendet sie in allen Paketjobs der Matrix. Beim manuellen Start lässt sich `strict` aktivieren. Dann beendet ein Split mit unzugeordneten Pfaden den Job vor der Paketmatrix, und der Bericht bleibt als Artefakt verfügbar.

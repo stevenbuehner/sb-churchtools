@@ -12,6 +12,11 @@ on:
         required: false
         default: "material/openapi/openapi.json"
         type: string
+      strict:
+        description: "Fail when an OpenAPI path is not assigned to a package"
+        required: false
+        default: false
+        type: boolean
   push:
     branches:
       - master
@@ -59,9 +64,37 @@ jobs:
         id: matrix
         shell: bash
         run: |
-          MATRIX="$(jq -c '{include: [.packages[] | {name: .name, composer: .composerName}]}' material/openapi/split-packages.json)"
+          MATRIX="$(jq -c '{include: [.packages[] | {name: .name}]}' material/openapi/split-packages.json)"
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "$MATRIX"
+
+      - name: Setup PHP for splitting
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+
+      - name: Split OpenAPI once for the package matrix
+        id: split
+        shell: bash
+        env:
+          OPENAPI_FILE: ${{ inputs.openapi_file || 'material/openapi/openapi.json' }}
+          STRICT_SPLIT: ${{ inputs.strict || false }}
+        run: |
+          args=(--input="$OPENAPI_FILE")
+          if [[ "$STRICT_SPLIT" == true ]]; then
+            args+=(--strict)
+          fi
+          php -d memory_limit=512M ./material/openapi/split-openapi.php "${args[@]}"
+
+      - name: Upload shared splits and report
+        if: ${{ !cancelled() && (steps.split.outcome == 'success' || steps.split.outcome == 'failure') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: openapi-splits
+          path: build-splits/
+          overwrite: true
+          if-no-files-found: warn
 
       - name: Upload runtime package artifact
         uses: actions/upload-artifact@v6
@@ -82,12 +115,16 @@ jobs:
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
     env:
       PACKAGE_NAME: ${{ matrix.name }}
-      PACKAGE_COMPOSER: ${{ matrix.composer }}
       PACKAGE_VERSION: ${{ needs.prepare.outputs.version }}
-      OPENAPI_FILE: ${{ github.event.inputs.openapi_file || 'material/openapi/openapi.json' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Download shared OpenAPI splits
+        uses: actions/download-artifact@v5
+        with:
+          name: openapi-splits
+          path: build-splits/
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -105,20 +142,16 @@ jobs:
       - name: Install openapi-generator CLI
         shell: bash
         run: |
-          curl -fsSL https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/7.21.0/openapi-generator-cli-7.21.0.jar -o /tmp/openapi-generator-cli.jar
-          cat > /usr/local/bin/openapi-generator <<'EOS'
-          #!/usr/bin/env bash
-          exec java -jar /tmp/openapi-generator-cli.jar "$@"
-          EOS
-          chmod +x /usr/local/bin/openapi-generator
-          openapi-generator version
+          version="$(cat material/openapi/generator-version.txt)"
+          jar="$RUNNER_TEMP/openapi-generator-cli.jar"
+          curl -fsSL "https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/$version/openapi-generator-cli-$version.jar" -o "$jar"
+          echo "OPENAPI_GENERATOR_JAR=$jar" >> "$GITHUB_ENV"
 
       - name: Generate selected package (with tests)
         shell: bash
         run: |
-          test -s "${OPENAPI_FILE}"
           php ./material/openapi/generate-packages.php \
-            --input="${OPENAPI_FILE}" \
+            --use-existing-splits \
             --version="${PACKAGE_VERSION}" \
             --package="${PACKAGE_NAME}"
 
