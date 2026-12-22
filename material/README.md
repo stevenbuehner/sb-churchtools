@@ -35,14 +35,14 @@ Dieses Verzeichnis enthält die Build- und Generatorlogik, um aus der versionier
 ./fetch-openapi.sh
 ```
 
-Der Abruf legt die Antwort in einer temporären Datei ab. Er prüft JSON, die OpenAPI-Grundstruktur und die lokalen Referenzen mit dem bestehenden Splitter. Die Ausgabe enthält die Dateistatistik, Änderungen an Pfaden, Methoden und `operationId` sowie unzugeordnete Pfade. `--full-diff` zeigt zusätzlich den vollständigen JSON-Diff, etwa für geänderte Modelle oder Antworten. Vorschau und fehlgeschlagene Prüfungen lassen den Snapshot unverändert.
+Der Abruf legt die Antwort in einer temporären Datei ab und liest `/api/info` unmittelbar vor und nach dem Download. Version und Build müssen in beiden Antworten übereinstimmen. Der Abruf prüft JSON, die OpenAPI-Grundstruktur und die lokalen Referenzen mit dem bestehenden Splitter. Die Ausgabe enthält die Dateistatistik, Änderungen an Pfaden, Methoden und `operationId` sowie unzugeordnete Pfade. `--full-diff` zeigt zusätzlich den vollständigen JSON-Diff, etwa für geänderte Modelle oder Antworten. Vorschau und fehlgeschlagene Prüfungen lassen den Snapshot unverändert.
 
 ```bash
 ./fetch-openapi.sh --apply
 git diff --stat -- material/openapi/openapi.json
 ```
 
-`--apply` lädt den aktuellen Stand erneut herunter, validiert ihn und übernimmt ihn bei Erfolg. Prüfe deshalb den Diff des tatsächlich übernommenen Stands vor dem Commit. Mit `--strict` führen unzugeordnete Pfade auch beim Import zu einem Abbruch. Abruf und Übernahme erzeugen keine PHP-Pakete.
+`--apply` lädt den aktuellen Stand erneut herunter, validiert ihn und übernimmt bei Erfolg Snapshot und `material/openapi/snapshot-version.json`. Committe beide Dateien gemeinsam. Mit `--strict` führen unzugeordnete Pfade auch beim Import zu einem Abbruch. Abruf und Übernahme erzeugen keine PHP-Pakete.
 
 ### 2) Testen, ob der Build laufen wird
 
@@ -77,7 +77,7 @@ php ./material/openapi/generate-packages.php --version=1.2.3
 ### 3) Push zu GitHub
 
 ```bash
-git add -- material/openapi/openapi.json
+git add -- material/openapi/openapi.json material/openapi/snapshot-version.json
 git commit -m "Öffentliche ChurchTools-Spezifikation aktualisieren"
 git push
 ```
@@ -88,7 +88,16 @@ git push
 
 Das API-Inventar prüft Paketzuordnung, öffentliche PHP-Typen und Member, Argumentsignaturen einschließlich Parameternamen sowie Typangaben aus PHPDoc. Bei stabilen Tags muss es mit dem aus diesem Commit erzeugten Inventar übereinstimmen. Sobald ein stabiler GitHub-Release existiert, liest die CI dessen Inventar und Namensregister direkt aus dem Release-Tag. Bis dahin verwendet sie das eingecheckte Inventar. Bei erneutem Build eines veröffentlichten Tags zieht sie den vorherigen Release zum Vergleich heran.
 
-Die CI meldet Änderungen an vorhandenen Signaturen konservativ, auch wenn sie in bestimmten Anwendungen kompatibel sein können. Ein beabsichtigter Bruch braucht eine höhere Hauptversion. Zusätzlich prüft die CI, ob früher vergebene Namen im Register erhalten bleiben. Das Inventar erfasst den generierten SDK-Code. Die eigenständig versionierte Runtime und Änderungen am Verhalten der ChurchTools-API fallen außerhalb dieses Vergleichs.
+Die CI meldet Änderungen an vorhandenen Signaturen konservativ, auch wenn sie in bestimmten Anwendungen kompatibel sein können. Ein beabsichtigter Bruch braucht eine höhere Hauptversion. Zusätzlich prüft die CI, ob früher vergebene Namen im Register erhalten bleiben. Das Inventar erfasst den generierten SDK-Code. Der handgeschriebene Runtime-Code und Änderungen am Verhalten der ChurchTools-API fallen außerhalb dieses Vergleichs.
+
+## Stabiler Release für Packagist
+
+1. Übernimm den OpenAPI-Snapshot mit `./fetch-openapi.sh --apply` und committe den zugehörigen Versionsnachweis zusammen mit dem Namensregister und dem aktuellen PHP-API-Inventar.
+2. Setze einen SDK-Tag mit der erfassten ChurchTools-Version, etwa `v3.140.2`. CI prüft die Übereinstimmung von Tag, `/api/info`-Version und Snapshot-Hash. Der geprüfte Build liefert SDK und Runtime mit dieser Version.
+3. Für die spätere Veröffentlichung braucht jedes Composer-Paket einen öffentlichen VCS-Paketroot mit seiner eigenen `composer.json`. Verwende die Inhalte aus demselben stabilen Build und kläre Lizenzangaben und Attribution der übernommenen OpenAPI-Inhalte. Lasse beim Übertragen in das Paket-Repository die redundante `version` im Manifest weg und tagge den Paketstand mit der erfassten Version. Stelle `churchtools-common` zuerst bereit, weil die Fachpakete diese Version exakt anfordern. [Packagist – Pakete veröffentlichen](https://packagist.org/about)
+4. Veröffentliche den stabilen GitHub-Release im Generator-Repository zum selben Tag, damit nachfolgende Builds dessen PHP-Inventar als Vergleichsbasis verwenden.
+
+Eine bereits veröffentlichte ChurchTools-Version bleibt unveränderlich. Erscheint unter derselben Versionsnummer ein anderer Snapshot, kann er als Entwicklungsvorschau gebaut werden. Einen stabilen SDK-Build mit inkompatiblen PHP-Signaturen blockiert die bestehende Kompatibilitätsprüfung bei gleicher Hauptversion.
 
 ## Ausgabe-Verzeichnisse
 

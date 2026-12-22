@@ -17,7 +17,7 @@ Die bisherige Nutzung als monolithisches Paket (`stevenbuehner/sb-churchtools-ap
 
 ## Workflow
 
-1. Mit `./fetch-openapi.sh` den öffentlichen OpenAPI-Stand abrufen, validieren und vergleichen. Mit `./fetch-openapi.sh --apply` den Stand übernehmen. [Abrufoptionen](material/README.md#1-openapi-spezifikation-abrufen-und-übernehmen)
+1. Mit `./fetch-openapi.sh` den öffentlichen OpenAPI-Stand abrufen, validieren und vergleichen. Mit `./fetch-openapi.sh --apply` den Snapshot und die zugehörige Instanzversion aus `/api/info` übernehmen. [Abrufoptionen](material/README.md#1-openapi-spezifikation-abrufen-und-übernehmen)
 2. Änderungen in diesem Repository committen.
 3. Nach GitHub pushen.
 4. GitHub Actions generiert das SDK einmal, prüft die Composer-Pakete und stellt sie samt Runtime als Workflow-Artefakte bereit.
@@ -46,13 +46,13 @@ Für die entpackten Artefakte sieht die entsprechende Konfiguration der Anwendun
 
 Übernimm die Versionsnummer der generierten Clients aus ihren Manifesten. Wenn kein Lockfile der Anwendung vorliegt, löst `composer install` die Abhängigkeiten erstmals auf. Bei einer bestehenden Anwendung verwende `composer update` für die hinzugefügten oder aktualisierten ChurchTools-Pakete und committe das aktualisierte Lockfile.
 
-Die Fachpakete deklarieren `churchtools-common` aus demselben SDK-Build als Composer-Abhängigkeit, sobald sie dessen Klassen verwenden. Stelle dieses Paket ebenfalls im Path-Repository bereit. Seine Modelle und Hilfsklassen liegen gemeinsam unter `StevenBuehner\ChurchTools`. Füge `churchtools-auth` hinzu, wenn du dessen generierte Login- und Session-Endpunkte aufrufen möchtest. Füge die Runtime hinzu, wenn du ihre Guzzle-Clients für Token oder Cookie-Sessions verwenden möchtest. Die Runtime hat eine eigene Version. Ihr Guzzle-Client kann direkt an eine generierte API-Klasse übergeben werden. [Runtime-Beispiele](packages/churchtools-runtime-client/README.md)
+Die Fachpakete deklarieren `churchtools-common` aus demselben SDK-Build als Composer-Abhängigkeit, sobald sie dessen Klassen verwenden. Stelle dieses Paket ebenfalls im Path-Repository bereit. Seine Modelle und Hilfsklassen liegen gemeinsam unter `StevenBuehner\ChurchTools`. Füge `churchtools-auth` hinzu, wenn du dessen generierte Login- und Session-Endpunkte aufrufen möchtest. Füge die Runtime hinzu, wenn du ihre Guzzle-Clients für Token oder Cookie-Sessions verwenden möchtest. Ihr Guzzle-Client kann direkt an eine generierte API-Klasse übergeben werden. [Runtime-Beispiele](packages/churchtools-runtime-client/README.md)
 
 ## Paketversionen
 
-- Ein explizites `--version=1.2.3` beim PHP-Generator, `--version 1.2.3` bei `update.sh` oder die Workflow-Eingabe `version` setzt die Version aller generierten Segmente einschließlich Auth. Eine Release-Version kann auch aus einem Git-Tag wie `v1.2.3` übernommen werden. Vorabversionen wie `1.2.3-RC1` sind möglich.
-- Lokale Builds ohne Versionsangabe verwenden `dev-local`, andere CI-Builds `dev-build-<run-id>-<run-attempt>`. Trage für einen Entwicklungsbuild im `require` dieselbe konkrete `dev-…`-Version für das Fachpaket und `churchtools-common` ein, damit Composer beide Entwicklungsstände zulässt. Die Runtime-Version `0.1.0` steht im eigenen Manifest und wird separat gepflegt.
-- GitHub Actions stellt die Dateien zum Download bereit. Der Workflow registriert keine Pakete in einem Composer-Repository. Für eine spätere Registry-Veröffentlichung dieselben Manifeste verwenden und stabile Versionsnummern jeweils nur einem unveränderlichen Paketstand zuordnen.
+- Stabile Releases verwenden `version` aus `/api/info`. Der Abruf speichert Version, Build und SHA-256 des OpenAPI-Snapshots in `material/openapi/snapshot-version.json`. Ein Tag wie `v3.140.2` muss zur gespeicherten Version und zum exakten Snapshot passen. In diesem Build erhalten alle Fachpakete, Auth, Common und Runtime diese Version.
+- Lokale SDK-Builds ohne Versionsangabe verwenden `dev-local`, CI-Entwicklungsbuilds `dev-build-<run-id>-<run-attempt>`. Für einen Entwicklungsbuild gib im `require` dieselbe konkrete `dev-…`-Version für Fachpaket und Common an. Die Runtime hat in Entwicklungsläufen die Version aus ihrem Quellmanifest. Für Vorschau-Builds kannst du eine Version explizit übergeben.
+- GitHub Actions stellt die Dateien zum Download bereit. Die Vorbereitung für eine spätere Veröffentlichung auf Packagist ist im [Release-Ablauf](material/README.md#stabiler-release-für-packagist) beschrieben.
 
 ## Kompatibilität bei Spec-Updates
 

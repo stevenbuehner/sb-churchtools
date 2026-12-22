@@ -31,7 +31,11 @@ jq -n --arg name "$name" --arg version "$version" --arg package_paths "$(dirname
   {
     repositories: [{type: "path", url: $package_paths, options: {symlink: false}}],
     require: {($name): $version},
-    "minimum-stability": "dev",
+    "minimum-stability": (if $version | startswith("dev-") then "dev"
+      elif $version | contains("-alpha") then "alpha"
+      elif $version | contains("-beta") then "beta"
+      elif $version | contains("-RC") then "RC"
+      else "stable" end),
     "prefer-stable": true
   }
 ' > "$work_dir/consumer/composer.json"

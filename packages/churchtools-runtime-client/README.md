@@ -22,7 +22,7 @@ Registriere zuerst den lokalen Paketordner oder die entpackten CI-Artefakte im C
 composer require 'stevenbuehner/churchtools-runtime-client:^0.1.0'
 ```
 
-Installiere zusätzlich das benötigte API-Paket aus demselben Checkout oder Workflow-Lauf, etwa `stevenbuehner/churchtools-people`. Die Runtime-Version ist von der Version des API-Pakets unabhängig.
+Installiere zusätzlich das benötigte API-Paket aus demselben Checkout oder Workflow-Lauf, etwa `stevenbuehner/churchtools-people`. Die gezeigte Runtime-Version gilt für Entwicklungsbuilds. In einem stabilen SDK-Release erhält die Runtime dieselbe ChurchTools-Version wie die übrigen Pakete.
 
 ## Konfigurations-Adapter
 

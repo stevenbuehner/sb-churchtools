@@ -35,31 +35,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      OPENAPI_FILE: ${{ inputs.openapi_file || 'material/openapi/openapi.json' }}
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-
-      - name: Resolve version
-        id: version
-        shell: bash
-        env:
-          REQUESTED_VERSION: ${{ inputs.version }}
-        run: |
-          release_pattern='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|RC)\.?[0-9]+)?'
-          tag_version="${GITHUB_REF_NAME#v}"
-          version="dev-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          if [[ -n "$REQUESTED_VERSION" ]]; then
-            if [[ ! "$REQUESTED_VERSION" =~ ^($release_pattern|dev-[A-Za-z0-9][A-Za-z0-9.-]*)$ ]]; then
-              echo "Invalid Composer package version" >&2
-              exit 1
-            fi
-            version="$REQUESTED_VERSION"
-          elif [[ "$GITHUB_REF_TYPE" == tag && "$tag_version" =~ ^$release_pattern$ ]]; then
-            version="$tag_version"
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -69,11 +51,40 @@ jobs:
           tools: composer:v2
           coverage: none
 
+      - name: Resolve version
+        id: version
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          stable_pattern='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+          release_pattern="${stable_pattern}"'(-(alpha|beta|RC)\.?[0-9]+)?'
+          tag_version="${GITHUB_REF_NAME#v}"
+          version="dev-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          release=false
+          if [[ "$GITHUB_REF_TYPE" == tag && "$tag_version" =~ ^$stable_pattern$ ]]; then
+            version="$(php ./material/openapi/read-snapshot-version.php "$OPENAPI_FILE" material/openapi/snapshot-version.json)"
+            if [[ "$tag_version" != "$version" || ( -n "$REQUESTED_VERSION" && "$REQUESTED_VERSION" != "$version" ) ]]; then
+              echo "Release tag and requested version must match the imported ChurchTools version $version." >&2
+              exit 1
+            fi
+            release=true
+          elif [[ -n "$REQUESTED_VERSION" ]]; then
+            if [[ ! "$REQUESTED_VERSION" =~ ^($release_pattern|dev-[A-Za-z0-9][A-Za-z0-9.-]*)$ ]]; then
+              echo "Invalid Composer package version" >&2
+              exit 1
+            fi
+            version="$REQUESTED_VERSION"
+          elif [[ "$GITHUB_REF_TYPE" == tag && "$tag_version" =~ ^$release_pattern$ ]]; then
+            version="$tag_version"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
       - name: Split OpenAPI once for the package matrix
         id: split
         shell: bash
         env:
-          OPENAPI_FILE: ${{ inputs.openapi_file || 'material/openapi/openapi.json' }}
           STRICT_SPLIT: ${{ inputs.strict || false }}
         run: |
           args=(--input="$OPENAPI_FILE")
@@ -159,12 +170,23 @@ jobs:
 
       - name: Validate SDK and runtime packages before upload
         shell: bash
+        env:
+          IS_RELEASE: ${{ steps.version.outputs.release }}
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
         run: |
+          runtime="$RUNNER_TEMP/churchtools-runtime-client"
+          mkdir -p "$runtime"
+          cp -R packages/churchtools-runtime-client/{src,README.md,LICENSE,composer.json} "$runtime/"
+          if [[ "$IS_RELEASE" == true ]]; then
+            jq --arg version "$PACKAGE_VERSION" '.version = $version' "$runtime/composer.json" > "$runtime/package.json"
+            mv "$runtime/package.json" "$runtime/composer.json"
+            cp material/openapi/snapshot-version.json build-packages/snapshot-version.json
+          fi
           jq -r '.include[].name' build-packages/package-matrix.json |
             while IFS= read -r package; do
               bash ./material/openapi/check-package.sh "build-packages/$package"
             done
-          bash ./material/openapi/check-package.sh packages/churchtools-runtime-client
+          bash ./material/openapi/check-package.sh "$runtime"
 
       - name: Upload SDK workspace for package validation
         uses: actions/upload-artifact@v6
@@ -191,11 +213,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: package-churchtools-runtime-client
-          path: |
-            packages/churchtools-runtime-client/composer.json
-            packages/churchtools-runtime-client/LICENSE
-            packages/churchtools-runtime-client/README.md
-            packages/churchtools-runtime-client/src/
+          path: ${{ runner.temp }}/churchtools-runtime-client/
           if-no-files-found: error
 
   package:
