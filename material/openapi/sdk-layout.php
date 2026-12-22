@@ -43,30 +43,60 @@ function sdkFieldNames(mixed $node, array &$names): void
     }
 }
 
-function sdkFieldMappings(stdClass $spec): array
+function sdkReservedNames(stdClass $registry, array $suffixes = ['']): array
+{
+    $used = [];
+    foreach ($registry as $key => $name) {
+        if (!is_string($name) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $name)) {
+            throw new RuntimeException("Invalid locked PHP name for {$key}");
+        }
+        foreach ($suffixes as $suffix) {
+            $symbol = strtolower($name . $suffix);
+            if (isset($used[$symbol])) {
+                throw new RuntimeException("Colliding locked PHP name: {$symbol}");
+            }
+            $used[$symbol] = true;
+        }
+    }
+    return $used;
+}
+
+function sdkAllocateName(stdClass $registry, array &$used, string $key, string $base, array $suffixes = ['']): string
+{
+    if (isset($registry->{$key})) {
+        return $registry->{$key};
+    }
+    $name = $base;
+    for ($index = 2; ; $index++) {
+        $family = array_fill_keys(array_map(static fn ($suffix) => strtolower($name . $suffix), $suffixes), true);
+        if (array_intersect_key($family, $used) === []) {
+            $used += $family;
+            return $registry->{$key} = $name;
+        }
+        $name = $base . $index;
+    }
+}
+
+function sdkFieldMappings(stdClass $spec, stdClass $registry): stdClass
 {
     $fields = [];
     sdkFieldNames($spec, $fields);
     ksort($fields, SORT_STRING);
-    $mappings = [];
-    $used = [];
+    $used = sdkReservedNames($registry);
+    $mappings = new stdClass();
     foreach (array_keys($fields) as $field) {
-        $base = 'field' . (sdkIdentifier((string) $field) ?: 'Value');
-        $name = $base;
-        for ($suffix = 2; isset($used[strtolower($name)]); $suffix++) {
-            $name = $base . $suffix;
-        }
-        $used[strtolower($name)] = true;
-        $mappings[$field] = $name;
+        $field = (string) $field;
+        $mappings->{$field} = sdkAllocateName($registry, $used, $field, 'field' . (sdkIdentifier($field) ?: 'Value'));
     }
     return $mappings;
 }
 
-function sdkPlan(string $splits, stdClass $report, array $packages): array
+function sdkPlan(string $splits, stdClass $report, array $packages, stdClass $names): array
 {
     $combined = null;
     $routes = [];
     $apiOwners = [];
+    $usedTags = sdkReservedNames($names->apiTags);
     foreach ($packages as $package) {
         $owner = $package->name;
         if ($owner === SDK_COMMON) {
@@ -75,7 +105,8 @@ function sdkPlan(string $splits, stdClass $report, array $packages): array
         if (!isset($report->packages->{$owner})) {
             throw new RuntimeException("Missing split for {$owner}");
         }
-        $tag = sdkIdentifier(preg_replace('/^churchtools-/', '', $owner));
+        $tag = sdkAllocateName($names->apiTags, $usedTags, $owner,
+            sdkIdentifier(preg_replace('/^churchtools-/', '', $owner)) ?: 'Domain');
         $api = $tag . 'Api.php';
         if (isset($apiOwners[strtolower($api)])) {
             throw new RuntimeException("Package API names collide: {$owner}");
@@ -121,29 +152,19 @@ function sdkPlan(string $splits, stdClass $report, array $packages): array
         throw new RuntimeException('No public SDK operations selected.');
     }
     ksort($routes, SORT_STRING);
-    $used = [];
+    $suffixes = ['', 'Request', 'WithHttpInfo', 'Async', 'AsyncWithHttpInfo'];
+    $used = sdkReservedNames($names->operations, $suffixes);
     $expected = [];
     foreach ($routes as $route => [$operation, $owner]) {
-        // The Call prefix is separate from generator helpers. Reserve the complete method family.
         [$verb, $path] = explode(' ', $route, 2);
         $base = 'call' . sdkIdentifier(strtolower($verb) . ' ' . $path);
-        $name = $base;
-        $suffixes = ['', 'Request', 'WithHttpInfo', 'Async', 'AsyncWithHttpInfo'];
-        for ($index = 2; array_intersect_key($used, array_flip(array_map(
-            static fn (string $suffix): string => strtolower($name . $suffix), $suffixes,
-        ))) !== []; $index++) {
-            $name = $base . $index;
-        }
-        foreach ($suffixes as $suffix) {
-            $used[strtolower($name . $suffix)] = true;
-        }
-        $operation->operationId = $name;
+        $operation->operationId = sdkAllocateName($names->operations, $used, $route, $base, $suffixes);
         $expected[$route] = $owner;
     }
     return [$combined, $expected, $apiOwners];
 }
 
-function sdkSources(string $directory, array $apiOwners, array $expected): array
+function sdkSources(string $directory, array $apiOwners, array $expected, stdClass $operationNames): array
 {
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
     $sources = [];
@@ -172,7 +193,7 @@ function sdkSources(string $directory, array $apiOwners, array $expected): array
                 ?? throw new RuntimeException("No owner for generated API: {$relative}");
             $methods = preg_split('/^    public function /m', $source);
             foreach ($methods as $body) {
-                if (!preg_match('/^call\w+Request\(/i', $body)) {
+                if (!preg_match('/^(call\w+)Request\(/i', $body, $operation)) {
                     continue;
                 }
                 if (!preg_match("/\\\$resourcePath = '([^']+)';/", $body, $path)
@@ -181,6 +202,9 @@ function sdkSources(string $directory, array $apiOwners, array $expected): array
                     throw new RuntimeException("Cannot verify generated request in {$relative}");
                 }
                 $route = "{$method[1]} {$path[1]}";
+                if (($operationNames->{$route} ?? null) !== $operation[1]) {
+                    throw new RuntimeException("Generated PHP method differs from the name registry for {$route}");
+                }
                 if (isset($actual[$route])) {
                     throw new RuntimeException("Generated more than one request for {$route}");
                 }

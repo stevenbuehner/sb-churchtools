@@ -4,6 +4,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/sdk-layout.php';
+require __DIR__ . '/sdk-api.php';
 
 function parseArgs(array $argv): array
 {
@@ -17,11 +18,16 @@ function parseArgs(array $argv): array
         'templates' => __DIR__ . '/templates',
         'version' => 'dev-local',
         'strict' => false,
+        'record-sdk' => false,
         'use-existing-splits' => false,
         'run-tests' => true,
     ];
 
     foreach ($argv as $arg) {
+        if ($arg === '--record-sdk') {
+            $opts['record-sdk'] = true;
+            continue;
+        }
         if ($arg === '--strict') {
             $opts['strict'] = true;
             continue;
@@ -124,7 +130,12 @@ if ($opts['strict'] && $report->unmappedPaths !== []) {
     throw new RuntimeException('Strict mode: unmapped paths in split report.');
 }
 $packages = sdkReadJson($opts['config'])->packages;
-[$spec, $expected, $apiOwners] = sdkPlan($opts['splits'], $report, $packages);
+$lockPath = __DIR__ . '/php-names.json';
+$names = $opts['record-sdk'] && !is_file($lockPath)
+    ? (object) ['apiTags' => new stdClass(), 'operations' => new stdClass(), 'fields' => new stdClass(), 'models' => new stdClass()]
+    : sdkReadJson($lockPath);
+$recordedNames = json_encode($names, JSON_THROW_ON_ERROR);
+[$spec, $expected, $apiOwners] = sdkPlan($opts['splits'], $report, $packages, $names);
 
 $workspace = sys_get_temp_dir() . '/churchtools-sdk-' . bin2hex(random_bytes(8));
 if (!mkdir($workspace, 0700)) {
@@ -134,7 +145,8 @@ register_shutdown_function(static fn () => passthru('rm -rf ' . escapeshellarg($
 
 $config = sdkReadJson(__DIR__ . '/swagger.conf.json');
 $config->artifactVersion = $opts['version'];
-$config->nameMappings = (object) sdkFieldMappings($spec);
+$config->nameMappings = sdkFieldMappings($spec, $names->fields);
+$config->modelNameMappings = $names->models;
 writeJson($workspace . '/sdk.json', $spec);
 writeJson($workspace . '/config.json', $config);
 unset($spec);
@@ -142,7 +154,8 @@ unset($spec);
 run('javac --release 21 -cp ' . escapeshellarg($jar) . ' -d ' . escapeshellarg($workspace)
     . ' ' . escapeshellarg(__DIR__ . '/codegen/GreenfieldPhpCodegen.java'));
 $generated = $workspace . '/generated';
-run('java -cp ' . escapeshellarg($jar . PATH_SEPARATOR . $workspace)
+run('java ' . escapeshellarg('-Dchurchtools.modelNames=' . $workspace . '/models.json')
+    . ' -cp ' . escapeshellarg($jar . PATH_SEPARATOR . $workspace)
     . ' org.openapitools.codegen.OpenAPIGenerator generate -g churchtools.GreenfieldPhpCodegen'
     . ' -i ' . escapeshellarg($workspace . '/sdk.json')
     . ' -o ' . escapeshellarg($generated)
@@ -150,7 +163,17 @@ run('java -cp ' . escapeshellarg($jar . PATH_SEPARATOR . $workspace)
     . ' -t ' . escapeshellarg($opts['templates'])
     . ' --skip-validate-spec');
 
-[$sources, $owners] = sdkSources($generated . '/src', $apiOwners, $expected);
+$names->models = sdkReadJson($workspace . '/models.json');
+foreach ($names as $key => $map) {
+    $sorted = (array) $map;
+    ksort($sorted, SORT_STRING);
+    $names->{$key} = (object) $sorted;
+}
+if (!$opts['record-sdk'] && json_encode($names, JSON_THROW_ON_ERROR) !== $recordedNames) {
+    throw new RuntimeException('New PHP names must be recorded. Run the SDK generator locally with --record-sdk --no-run-tests and commit the updated registry.');
+}
+
+[$sources, $owners] = sdkSources($generated . '/src', $apiOwners, $expected, $names->operations);
 $dependencies = sdkDependencies($sources, $owners, $config->invokerPackage);
 $baseManifest = sdkReadJson($generated . '/composer.json');
 $baseManifest->name = 'stevenbuehner/' . SDK_COMMON;
@@ -199,6 +222,8 @@ foreach ($packages as $package) {
     writeJson($target . '/composer.json', $manifest);
     $inventory[] = ['name' => $owner];
 }
+$publicApi = sdkApiInventory($sources, $composerNames, $expected, $names);
+writeJson($staged . '/php-api.json', $publicApi);
 writeJson($staged . '/package-matrix.json', ['include' => $inventory]);
 writeJson($staged . '/sdk-report.json', ['operations' => $expected, 'packages' => array_map('array_keys', $dependencies)]);
 
@@ -216,5 +241,9 @@ foreach (['build' => $staged, 'build-tests' => $generated . '/test', 'build-docs
 }
 if (is_file($generated . '/phpunit.xml.dist')) {
     copy($generated . '/phpunit.xml.dist', $opts['build-tests'] . '/phpunit.xml.dist');
+}
+if ($opts['record-sdk']) {
+    writeJson($lockPath, $names);
+    writeJson(__DIR__ . '/php-api.json', $publicApi);
 }
 echo 'SDK generation complete with ', count($expected), " operations in {$opts['build']}", PHP_EOL;

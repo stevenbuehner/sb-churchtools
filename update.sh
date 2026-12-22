@@ -8,6 +8,7 @@ VERSION="dev-local"
 RUN_TESTS=true
 STRICT=false
 DRY_RUN=false
+RECORD_SDK=false
 
 usage() {
   cat <<'EOF'
@@ -16,6 +17,7 @@ Usage: ./update.sh [options]
 Options:
   --version <version>    Version fuer generierte Pakete (default: dev-local)
   --no-tests             Paket-Tests beim Generieren nicht ausfuehren
+  --record-sdk           Neue PHP-Namen und die API-Schnittstelle festschreiben
   --strict               Bei nicht zugeordneten Pfaden abbrechen
   --no-strict            Nicht zugeordnete Pfade melden (Standard)
   --dry-run              Befehle nur anzeigen, nicht ausfuehren
@@ -49,6 +51,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --no-tests)
       RUN_TESTS=false
+      shift
+      ;;
+    --record-sdk)
+      RECORD_SDK=true
       shift
       ;;
     --no-strict)
@@ -93,6 +99,9 @@ if $STRICT; then
 fi
 if ! $RUN_TESTS; then
   command+=(--no-run-tests)
+fi
+if $RECORD_SDK; then
+  command+=(--record-sdk)
 fi
 
 if $DRY_RUN; then
