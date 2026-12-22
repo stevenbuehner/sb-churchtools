@@ -13,14 +13,18 @@ use Psr\Http\Message\RequestInterface;
 
 class ChurchToolsTokenAuthenticatedClient extends AbstractChurchToolsClient
 {
-    public function __construct(ClientConfigInterface $config, CookieJarInterface $cookieJar, array $nativeParams = [])
-    {
+    public function __construct(
+        ClientConfigInterface $config,
+        CookieJarInterface $cookieJar,
+        array $nativeParams = [],
+        int $maxRetries = 2,
+    ) {
         $origin = Utils::uriFor($config->getHost());
         $params = array_merge([
             'base_uri' => $origin->withPath(rtrim($origin->getPath(), '/') . '/'),
         ], $nativeParams);
-        $handler = $params['handler'] ?? HandlerStack::create();
-        $stack = $handler instanceof HandlerStack ? clone $handler : new HandlerStack($handler);
+        $handler = $params['handler'] ?? null;
+        $stack = $handler instanceof HandlerStack ? clone $handler : HandlerStack::create($handler);
         $stack->push(Middleware::mapRequest(static function (RequestInterface $request) use ($config, $origin): RequestInterface {
             $uri = $request->getUri();
             if ($origin->getHost() === ''
@@ -37,7 +41,7 @@ class ChurchToolsTokenAuthenticatedClient extends AbstractChurchToolsClient
             return $token === '' ? $request : $request->withHeader('Authorization', 'Login ' . $token);
         }), 'churchtools_login_token');
         $params['handler'] = $stack;
-        parent::__construct($config, $cookieJar, $params);
+        parent::__construct($config, $cookieJar, $params, $maxRetries);
     }
 
     public function login(): bool

@@ -6,6 +6,7 @@ namespace StevenBuehner\ChurchtoolsRuntimeClient;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJarInterface;
+use GuzzleHttp\HandlerStack;
 use GuzzleHttp\RequestOptions;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
@@ -20,11 +21,25 @@ abstract class AbstractChurchToolsClient extends Client implements ChurchToolsCl
         protected ClientConfigInterface $config,
         CookieJarInterface $cookieJar,
         array $nativeParams = [],
+        int $maxRetries = 2,
     ) {
         $this->cookieJar = ($nativeParams['cookies'] ?? null) instanceof CookieJarInterface
             ? $nativeParams['cookies']
             : $cookieJar;
-        parent::__construct(array_replace(['cookies' => $this->cookieJar], $nativeParams));
+        $params = array_replace([
+            RequestOptions::COOKIES => $this->cookieJar,
+            RequestOptions::CONNECT_TIMEOUT => 5.0,
+            RequestOptions::TIMEOUT => 30.0,
+        ], $nativeParams);
+
+        $retryPolicy = new RetryPolicy($maxRetries);
+        if ($maxRetries > 0) {
+            $handler = $params['handler'] ?? null;
+            $stack = $handler instanceof HandlerStack ? clone $handler : HandlerStack::create($handler);
+            $stack->push($retryPolicy, 'churchtools_retry');
+            $params['handler'] = $stack;
+        }
+        parent::__construct($params);
     }
 
     public function isAuthenticated(): bool

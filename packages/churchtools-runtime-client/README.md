@@ -110,3 +110,18 @@ $response = (new GroupsApi($client, $config))->callGetGroups();
 `login()` und `isAuthenticated()` prüfen auch hier die Anmeldung über `GET /whoami`. `logout()` beendet die aktuelle Session. Ein weiterhin konfigurierter Login-Token bleibt verwendbar und kann die nächste Anfrage erneut authentifizieren.
 
 Die [SDK-Kurzanleitung](../../README.md#schnellstart-mit-login-token) zeigt auch die Token-Konfiguration direkt im generierten Client.
+
+## Timeouts und Wiederholungen
+
+Beide Runtime-Clients verwenden standardmäßig 5 Sekunden für den Verbindungsaufbau und 30 Sekunden pro HTTP-Versuch. Die Werte lassen sich mit Guzzle-Optionen am Client und pro Anfrage überschreiben. Der separate Verbindungs-Timeout setzt den cURL-Handler voraus.
+
+```php
+$client = new ChurchToolsTokenAuthenticatedClient(
+    $runtimeConfig,
+    new CookieJar(),
+    ['connect_timeout' => 3.0, 'timeout' => 15.0],
+    maxRetries: 1,
+);
+```
+
+Standardmäßig wiederholt die Runtime Anfragen bis zu zweimal bei HTTP 429 oder 503. Das gilt für GET, HEAD und OPTIONS mit leerem Request-Body und ohne Download-Stream, eigenes Ausgabeziel oder `on_headers`-Callback. `Retry-After` kann eine Sekundenangabe oder ein HTTP-Datum sein. Bei mehr als 30 Sekunden Wartezeit gibt die Runtime die Antwort direkt an den Aufrufer weiter. Ohne verwertbaren Header wartet sie kurz mit exponentiellem Backoff und Zufallsanteil. Mit `maxRetries: 0` deaktivierst du Retries am Client. Bei direkten Guzzle-Aufrufen kannst du sie auch pro Anfrage mit `['churchtools_retry' => false]` ausschalten.
