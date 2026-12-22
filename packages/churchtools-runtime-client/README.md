@@ -80,6 +80,12 @@ Verwende pro Instanz und Konto einen eigenen Cookie-Jar. `login()` prüft zuerst
 
 Mit `$client->isAuthenticated()` prüfst du den aktuellen Status jederzeit. `$client->logout()` sendet `POST /logout` und leert den lokalen Cookie-Jar auch dann, wenn der Serveraufruf fehlschlägt. Bei einem Fehler kannst du aus der Exception erkennen, dass die serverseitige Abmeldung unbestätigt ist.
 
+### Cookies zwischen Aufrufen speichern
+
+Übergib bei Bedarf einen `StevenBuehner\ChurchtoolsRuntimeClient\FileCookieJar` anstelle des In-Memory-Jars. Lege für die Datei ein privates Verzeichnis an. Unter Unix sollten das Verzeichnis den Modus `0700` und vorhandene Cookie-Dateien den Modus `0600` haben. Auf anderen Plattformen muss die Anwendung den Verzeichniszugriff über die Dateisystemberechtigungen absichern. Verwende dieselbe Cookie-Datei nur für dasselbe Konto und dieselbe Instanz. Koordiniere den Zugriff, wenn mehrere Prozesse dieselbe Datei verwenden.
+
+Mit `$cookieJar->save()` speicherst du Änderungen atomar und erhältst Schreibfehler als Exception. `logout()` speichert den geleerten Datei-Jar sofort. Beim Aufräumen versucht der Jar ausstehende Änderungen automatisch zu speichern. Mit `storeSessionCookies: false` beschränkst du die Speicherung auf Cookies mit Ablaufzeit.
+
 ## Guzzle-Client mit Login-Token
 
 Dieses Beispiel benötigt `stevenbuehner/churchtools-groups` und verwendet den `RuntimeConfigAdapter` von oben. Der Client setzt für die konfigurierte Instanz den Header `Authorization: Login <token>`. Ein expliziter `Authorization`-Header oder `login_token` hat Vorrang.

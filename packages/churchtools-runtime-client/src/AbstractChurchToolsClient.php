@@ -72,6 +72,9 @@ abstract class AbstractChurchToolsClient extends Client implements ChurchToolsCl
             }
         } finally {
             $this->cookieJar->clear();
+            if ($this->cookieJar instanceof FileCookieJar) {
+                $this->cookieJar->save();
+            }
         }
     }
 
