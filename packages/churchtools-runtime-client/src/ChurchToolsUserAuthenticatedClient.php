@@ -6,6 +6,7 @@ namespace StevenBuehner\ChurchtoolsRuntimeClient;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJarInterface;
+use GuzzleHttp\RequestOptions;
 
 class ChurchToolsUserAuthenticatedClient extends Client implements ChurchToolsClientInterface
 {
@@ -28,7 +29,7 @@ class ChurchToolsUserAuthenticatedClient extends Client implements ChurchToolsCl
         }
 
         $response = $this->request('POST', rtrim($this->config->getHost(), '/') . '/login', [
-            'query' => [
+            RequestOptions::JSON => [
                 'username' => $this->config->getUsername(),
                 'password' => $this->config->getPassword(),
             ],
