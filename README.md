@@ -54,6 +54,12 @@ Die Fachpakete deklarieren `churchtools-common` aus demselben SDK-Build als Comp
 - Lokale Builds ohne Versionsangabe verwenden `dev-local`, andere CI-Builds `dev-build-<run-id>-<run-attempt>`. Trage für einen Entwicklungsbuild im `require` dieselbe konkrete `dev-…`-Version für das Fachpaket und `churchtools-common` ein, damit Composer beide Entwicklungsstände zulässt. Die Runtime-Version `0.1.0` steht im eigenen Manifest und wird separat gepflegt.
 - GitHub Actions stellt die Dateien zum Download bereit. Der Workflow registriert keine Pakete in einem Composer-Repository. Für eine spätere Registry-Veröffentlichung dieselben Manifeste verwenden und stabile Versionsnummern jeweils nur einem unveränderlichen Paketstand zuordnen.
 
+## Kompatibilität bei Spec-Updates
+
+Führe nach einem OpenAPI-Update `./update.sh --no-tests --record-sdk` aus. Prüfe und committe den aktualisierten Snapshot, das Namensregister und das PHP-API-Inventar. Vor einem stabilen Versions-Tag muss das Inventar dem Build entsprechen.
+
+Die CI vergleicht den Build mit dem Tag des zuletzt veröffentlichten stabilen GitHub-Releases. Neue Operationen und Klassen sind zulässig. Geänderte oder entfernte öffentliche Signaturen benötigen eine höhere SDK-Hauptversion. Vergebene Namen bleiben auch nach dem Entfernen einer Operation oder eines Modells reserviert. [Details zum Generator-Workflow](material/README.md#php-schnittstelle-festschreiben)
+
 ## Wichtige Pfade
 
 - Split-Artefakte (temporär): `build-splits/`
