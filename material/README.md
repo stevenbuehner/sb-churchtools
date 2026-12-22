@@ -14,7 +14,7 @@ Dieses Verzeichnis enthält die Build- und Generatorlogik, um aus der versionier
 - `material/openapi/split-openapi.php`  
   Erstellt Split-Spezifikationen pro Paket.
 - `material/openapi/generate-packages.php`  
-  Erzeugt die Composer-Pakete aus den Splits.
+  Vereint die Splits für einen PHP-Generatorlauf und verteilt den erzeugten Code. `sdk-layout.php` prüft Operationen und leitet Paketabhängigkeiten ab.
 - `fetch-openapi.sh` im Repo-Root ruft die öffentliche Spezifikation ab, validiert sie und zeigt Änderungen zum lokalen Snapshot.
 - `update.sh` (Repo-Root)  
   Orchestriert den lokalen End-to-End-Lauf.
@@ -22,10 +22,10 @@ Dieses Verzeichnis enthält die Build- und Generatorlogik, um aus der versionier
 ## Voraussetzungen
 
 - PHP 8.2+
-- OpenAPI Generator in der Version aus `material/openapi/generator-version.txt` als CLI im PATH oder als JAR über `OPENAPI_GENERATOR_JAR`
+- OpenAPI-Generator-CLI-JAR in der Version aus `material/openapi/generator-version.txt`. Setze `OPENAPI_GENERATOR_JAR` auf dessen absoluten Dateipfad.
 - `jq`
 - `curl`
-- Java Runtime (für OpenAPI Generator)
+- JDK 21 mit `java` und `javac` im PATH
 
 ## Lokaler Ablauf
 
@@ -60,6 +60,8 @@ php -d memory_limit=512M ./material/openapi/split-openapi.php --input=./material
 
 Unzugeordnete Pfade stehen im Split-Bericht. Mit `--strict` brechen `update.sh`, der Splitter und der Generator bei solchen Pfaden ab. Beim normalen Generieren genügt der Generatoraufruf. Er erstellt den Split selbst. Mit `--use-existing-splits` verwendet er einen vorhandenen Split samt Bericht aus dem per `--splits` angegebenen Ordner.
 
+`sdk-layout.php` legt pro Operation ein Paket und einen Generierungstag fest. Es vergibt PHP-Namen für Methoden und Felder. `codegen/GreenfieldPhpCodegen.java` vergibt eindeutige Modellnamen, nachdem OpenAPI Generator die Inline-Schemas benannt hat. Kollisionen erhalten deterministische numerische Suffixe. Die API-Methoden tragen Namen wie `callGetPersons()`. Bei Modellfeldern bleibt der originale JSON-Name für die Serialisierung erhalten.
+
 Generierung lokal prüfen (ohne Tests):
 
 ```bash
@@ -89,9 +91,9 @@ git push
 
 ## Hinweise zu Tests
 
-- Tests werden pro generiertem Paket ausgeführt (wenn vorhanden).
+- Die vorhandenen generierten Tests laufen gegen das gemeinsame SDK vor der Paketaufteilung.
 - Test-Warnungen sind non-blocking.
-- Test-/Doku-Dateien werden aus den veröffentlichbaren Paketordnern entfernt und separat abgelegt.
+- Tests und Dokumentation sind als gemeinsame SDK-Artefakte verfügbar. Die Composer-Paketordner enthalten das Manifest und die PHP-Quellen.
 
 ## CI / GitHub Actions
 
@@ -99,4 +101,4 @@ Der Workflow unter:
 
 - `.github/workflows/generate-packages.yml`
 
-erstellt im Job `prepare` einmalig die Splits aus der im Repository gespeicherten OpenAPI-Datei. Der Workflow lädt die Splits mit Bericht als `openapi-splits` hoch und verwendet sie in allen Paketjobs der Matrix. Beim manuellen Start lässt sich `strict` aktivieren. Dann beendet ein Split mit unzugeordneten Pfaden den Job vor der Paketmatrix, und der Bericht bleibt als Artefakt verfügbar.
+erstellt im Job `prepare` die Splits und führt die PHP-Generierung einmal aus. Die vorhandenen Paketprüfungen laufen vor dem Upload. Die aus dem Build abgeleitete Matrix lädt anschließend jedes Composer-Paket separat hoch. `sdk-report.json` im SDK-Artefakt enthält die Zuordnung der Operationen und die Abhängigkeiten. Beim manuellen Start lässt sich `strict` aktivieren. Dann beendet ein Split mit unzugeordneten Pfaden den Job vor der Paketmatrix, und der Bericht bleibt als Artefakt verfügbar.
