@@ -92,12 +92,36 @@ Die CI meldet Änderungen an vorhandenen Signaturen konservativ, auch wenn sie i
 
 ## Stabiler Release für Packagist
 
-1. Übernimm den OpenAPI-Snapshot mit `./fetch-openapi.sh --apply` und committe den zugehörigen Versionsnachweis zusammen mit dem Namensregister und dem aktuellen PHP-API-Inventar.
-2. Setze einen SDK-Tag mit der erfassten ChurchTools-Version, etwa `v3.140.2`. CI prüft die Übereinstimmung von Tag, `/api/info`-Version und Snapshot-Hash. Der geprüfte Build liefert SDK und Runtime mit dieser Version.
-3. Für die spätere Veröffentlichung braucht jedes Composer-Paket einen öffentlichen VCS-Paketroot mit seiner eigenen `composer.json`. Verwende die Inhalte aus demselben stabilen Build und kläre Lizenzangaben und Attribution der übernommenen OpenAPI-Inhalte. Lasse beim Übertragen in das Paket-Repository die redundante `version` im Manifest weg und tagge den Paketstand mit der erfassten Version. Stelle `churchtools-common` zuerst bereit, weil die Fachpakete diese Version exakt anfordern. [Packagist – Pakete veröffentlichen](https://packagist.org/about)
-4. Veröffentliche den stabilen GitHub-Release im Generator-Repository zum selben Tag, damit nachfolgende Builds dessen PHP-Inventar als Vergleichsbasis verwenden.
+### Einmalige Einrichtung
 
-Eine bereits veröffentlichte ChurchTools-Version bleibt unveränderlich. Erscheint unter derselben Versionsnummer ein anderer Snapshot, kann er als Entwicklungsvorschau gebaut werden. Einen stabilen SDK-Build mit inkompatiblen PHP-Signaturen blockiert die bestehende Kompatibilitätsprüfung bei gleicher Hauptversion.
+1. Lege für jedes aktive Paket aus der CI-Paketmatrix sowie für `churchtools-runtime-client` ein leeres öffentliches GitHub-Repository an. Der Repository-Name entspricht dem Paketnamen ohne Composer-Vendor, zum Beispiel `churchtools-people`. Verwende für alle denselben GitHub-Owner. Standardmäßig ist dies der Owner des Generator-Repositories. Ein anderer Owner lässt sich mit der Actions-Variable `PACKAGIST_RELEASE_OWNER` konfigurieren.
+2. Installiere eine GitHub App mit Repository-Berechtigung **Contents: Read and write** auf diesen Release-Repositories. Hinterlege im Generator-Repository die Client-ID als Actions-Variable `PACKAGIST_APP_CLIENT_ID` und den privaten App-Schlüssel als Actions-Secret `PACKAGIST_APP_PRIVATE_KEY`. Beim Veröffentlichen fordert die CI einen kurzlebigen Token für die konkreten Paket-Repositories des Builds an. Der eingebaute GitHub-Token verwaltet den Tag und den Release im Generator-Repository. [GitHub App in Actions verwenden](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/making-authenticated-api-requests-with-a-github-app-in-a-github-actions-workflow)
+3. Sobald die Workflow-Datei auf dem Default-Branch liegt und die App eingerichtet ist, kannst du **Generate ChurchTools Packages** auf dem Default-Branch mit `publish: true` und leerem Feld `version` starten. Nach dem ersten erfolgreichen Lauf registrierst du jedes Paket-Repository einmal bei Packagist.org und verknüpfst dort deinen GitHub-Account für die automatische Synchronisierung. Packagist liest die folgenden Versionen aus den Paket-Tags. [Pakete registrieren und mit GitHub synchronisieren](https://packagist.org/about)
+
+Neue Fachpakete benötigen ebenfalls ein eigenes öffentliches Repository, Zugriff für die App und nach dem ersten Tag einen Packagist-Eintrag.
+
+Mit `package-matrix.json` aus dem Artefakt `sdk-build-workspace` kannst du die leeren Repositories gesammelt anlegen. Setze `release_owner` auf das vorgesehene GitHub-Konto oder die Organisation.
+
+```bash
+set -euo pipefail
+release_owner=stevenbuehner
+jq -er '[.include[].name, "churchtools-runtime-client"] | .[]' package-matrix.json |
+  while IFS= read -r package; do
+    if ! gh repo view "$release_owner/$package" --json name >/dev/null 2>&1; then
+      gh repo create "$release_owner/$package" --public
+    fi
+  done
+```
+
+### Täglicher Ablauf und Wiederaufnahme
+
+Der Workflow läuft täglich um 03:37 UTC auf dem Default-Branch, sobald die App-Client-ID konfiguriert ist. Er erfasst `/api/info` vor und nach dem OpenAPI-Download, prüft den Snapshot und baut aus demselben Stand alle Pakete einschließlich der Runtime. Unzugeordnete Pfade, Namenskonflikte mit dem letzten Release oder inkompatible PHP-Signaturen bei gleicher Hauptversion blockieren die Veröffentlichung.
+
+Nach der Paketvalidierung sichert der Workflow Snapshot, Versionsnachweis, Namensregister und PHP-Inventar in einem Commit mit dem Tag `v<ChurchTools-Version>` im Generator-Repository. Die Release-Repositories erhalten ihren Paketcode in der Reihenfolge der Composer-Abhängigkeiten, das Manifest ohne explizites `version`-Feld und denselben Tag. Der GitHub-Release im Generator-Repository entsteht nach erfolgreicher Veröffentlichung aller Paket-Tags. Er ist die Kompatibilitätsbasis für Folgeversionen. Der Snapshot-Commit liegt am Release-Tag. Für einen Branch-Build kannst du die Snapshot- und Inventardateien von dort übernehmen.
+
+Bei einer Teilveröffentlichung kannst du auf dem Default-Branch mit `publish: true` und der bereits gesicherten `version` erneut starten, auch wenn ChurchTools inzwischen eine neuere Version meldet. Der Workflow baut den eingefrorenen Stand erneut, überspringt Paket-Tags mit identischem Inhalt und bricht bei abweichendem Inhalt ab. Ein täglicher Lauf überspringt bereits veröffentlichte oder ältere Versionsnummern. Ein geänderter Snapshot unter einer bereits veröffentlichten Version kann als Entwicklungsbuild geprüft werden.
+
+Nach dem ersten Release überspringt der Workflow auch **neue Versionsnummern ohne Änderungen** am OpenAPI-Vertrag, an der Generatorlogik oder an der Runtime. Beim OpenAPI-Vergleich bleiben Leerraum, die Reihenfolge von JSON-Objektschlüsseln und die reine Angabe unter `info.version` ohne Wirkung. Der erste Release schafft die Vergleichsbasis.
 
 ## Ausgabe-Verzeichnisse
 
