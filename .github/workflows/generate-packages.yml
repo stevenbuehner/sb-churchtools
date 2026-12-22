@@ -72,6 +72,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
+          tools: composer:v2
           coverage: none
 
       - name: Split OpenAPI once for the package matrix
@@ -95,6 +96,9 @@ jobs:
           path: build-splits/
           overwrite: true
           if-no-files-found: warn
+
+      - name: Validate runtime package
+        run: bash ./material/openapi/check-package.sh packages/churchtools-runtime-client
 
       - name: Upload runtime package artifact
         uses: actions/upload-artifact@v6
@@ -131,6 +135,7 @@ jobs:
         with:
           php-version: "8.2"
           extensions: curl, json, mbstring
+          tools: composer:v2
           coverage: none
 
       - name: Setup Java
@@ -154,6 +159,9 @@ jobs:
             --use-existing-splits \
             --version="${PACKAGE_VERSION}" \
             --package="${PACKAGE_NAME}"
+
+      - name: Validate generated package
+        run: bash ./material/openapi/check-package.sh "build-packages/$PACKAGE_NAME"
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v6

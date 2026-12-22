@@ -6,14 +6,14 @@ Aus der öffentlichen OpenAPI-3.1-Beschreibung von ChurchTools entstehen modular
 
 ## Wo Änderungen hingehören
 
-| Bereich | Datei oder Verzeichnis |
-| --- | --- |
-| Stand des veröffentlichten API-Vertrags | `material/openapi/openapi.json` |
-| Paketnamen, Pfadpräfixe und Tag-Zuordnung | `material/openapi/split-packages.json` |
-| Pfadzuordnung, Komponenten und Split-Bericht | `material/openapi/split-openapi.php` |
+| Bereich                                                    | Datei oder Verzeichnis                                                                                   |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Stand des veröffentlichten API-Vertrags                    | `material/openapi/openapi.json`                                                                          |
+| Paketnamen, Pfadpräfixe und Tag-Zuordnung                  | `material/openapi/split-packages.json`                                                                   |
+| Pfadzuordnung, Komponenten und Split-Bericht               | `material/openapi/split-openapi.php`                                                                     |
 | PHP-Generierung, Composer-Metadaten und Artefaktaufteilung | `material/openapi/generate-packages.php`, `swagger.conf.json` und `templates/` unter `material/openapi/` |
-| Lokaler Einstieg und CI | `fetch-openapi.sh`, `update.sh`, `.github/workflows/generate-packages.yml` |
-| Gemeinsamer Guzzle-Transport, Login und Cookies | `packages/churchtools-runtime-client/` |
+| Lokaler Einstieg und CI                                    | `fetch-openapi.sh`, `update.sh`, `.github/workflows/generate-packages.yml`                               |
+| Gemeinsamer Guzzle-Transport, Login und Cookies            | `packages/churchtools-runtime-client/`                                                                   |
 
 Pflege Generatoränderungen an ihren Eingaben, Regeln oder Vorlagen. Von `build-splits/`, `build-packages/`, `build-tests/` und `build-docs/` gehören nur die vorhandenen `.gitkeep`-Dateien ins Repository.
 
@@ -41,7 +41,7 @@ Arbeitsänderungen in sinnvollen Teilabschnitten mit einer kurzen deutschen Comm
 - Verwende je nach Änderung `bash -n update.sh`, `php -l <Datei>`, `jq` zur JSON-Syntaxprüfung sowie Sichtprüfung der YAML, Generatorargumente und Paketmetadaten. Für Diagnosen an generiertem Code dieselbe Generatorversion wie CI verwenden.
 - Für eine lokale Generierung ohne die vorhandenen Pakettests verwende `./update.sh --no-tests --version 1.2.3`. `--dry-run` zeigt den Aufruf, ohne den Generator zu starten oder einen vorhandenen Bericht auszuwerten. `--package` begrenzt die Generierung. CI erstellt den Split einmal im Job `prepare` und verwendet ihn in der Matrix über `--use-existing-splits`.
 - Die Generierung löscht standardmäßig die Paket-, Test- und Doku-Ausgabewurzeln, auch bei `--package`. Für isolierte Läufe neue temporäre Pfade über `--splits=…`, `--build=…`, `--build-tests=…` und `--build-docs=…` übergeben. Split-Verzeichnisse werden nicht vollständig geleert. Nutze einen frischen Split-Pfad, wenn Paketregeln oder Pfade entfernt wurden.
-- Im bestehenden CI-Lauf erfolgt `composer install` bei vorhandenen generierten Tests nach dem Schreiben der finalen Composer-Metadaten. Ein Fehler bei Composer bricht den Job ab. Ein PHPUnit-Exitcode ungleich null wird als Warnung gesammelt.
+- Im bestehenden CI-Lauf erfolgt `composer install` bei vorhandenen generierten Tests nach dem Schreiben der finalen Composer-Metadaten. Ein PHPUnit-Exitcode ungleich null wird als Warnung gesammelt. Vor dem Upload prüft `material/openapi/check-package.sh` für jedes SDK-Segment und die Runtime die PHP-Syntax, das Composer-Manifest und den PSR-4-Autoloader. Das Paket muss sich außerdem als Abhängigkeit einer frischen Composer-Anwendung aus einem `path`-Repository installieren lassen.
 
 ## Prioritäten für Folgeänderungen
 
