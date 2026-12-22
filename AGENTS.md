@@ -1,0 +1,55 @@
+# AGENTS.md
+
+## Projektauftrag
+
+Aus der öffentlichen OpenAPI-3.1-Beschreibung von ChurchTools entstehen modulare **PHP-Clients** für Composer. Dieses Repository pflegt den versionierten API-Vertrag, seine Aufteilung, die Generatorlogik und das gemeinsame Runtime-Paket. Die ChurchTools-Instanz stellt die API bereit.
+
+## Wo Änderungen hingehören
+
+| Bereich | Datei oder Verzeichnis |
+| --- | --- |
+| Stand des veröffentlichten API-Vertrags | `material/openapi/openapi.json` |
+| Paketnamen, Pfadpräfixe und Tag-Zuordnung | `material/openapi/split-packages.json` |
+| Pfadzuordnung, Komponenten und Split-Bericht | `material/openapi/split-openapi.php` |
+| PHP-Generierung, Composer-Metadaten und Artefaktaufteilung | `material/openapi/generate-packages.php`, `swagger.conf.json` und `templates/` unter `material/openapi/` |
+| Lokaler Einstieg und CI | `update.sh`, `.github/workflows/generate-packages.yml` |
+| Gemeinsamer Guzzle-Transport, Login und Cookies | `packages/churchtools-runtime-client/` |
+
+Pflege Generatoränderungen an ihren Eingaben, Regeln oder Vorlagen. Von `build-splits/`, `build-packages/`, `build-tests/` und `build-docs/` gehören nur die vorhandenen `.gitkeep`-Dateien ins Repository.
+
+## Spezifikation aktualisieren
+
+- Aktualisiere den Snapshot nur im Rahmen eines Spec-Updates. Lade den Entwurf zunächst separat herunter, zum Beispiel mit `curl -fsSL https://teambb.church.tools/system/runtime/swagger/openapi.json -o "$candidate"` in eine zuvor angelegte temporäre Datei. Prüfe JSON, OpenAPI-Version, `paths`, Server, Komponenten und Sicherheitsdefinitionen vor dem Übernehmen.
+- Vergleiche beim Update mindestens hinzugefügte und entfernte Pfade und Methoden, `operationId`, Pflichtfelder, Typen und Antwortschemas. Prüfe die Paketzuordnung und neue `unmappedPaths`. Auch bei unverändertem `info.version` kann sich die PHP-Schnittstelle ändern.
+- Builds verwenden den eingecheckten Snapshot. `update.sh` lädt die Spezifikation nicht herunter. In der CI kann ein manueller Dispatch einen anderen Spezifikationspfad im Checkout wählen.
+- Verwende für HTTP-Aufrufe der erzeugten Clients die eigene ChurchTools-Instanz mit `/api` als Basis-URL. Zugangsdaten, Login-Token, Cookie-Dateien und private Schlüssel gehören weder in den Snapshot noch in Logs oder Artefakte.
+
+## Verhalten bewahren
+
+- **Zuordnung pro Pfad.** Der Splitter übernimmt das gesamte Path Item mit allen Methoden und Pfadparametern. Das längste literale Präfix gewinnt. Bei Gleichstand gewinnt der erste Eintrag in der Konfiguration. Ohne Präfixtreffer gilt der erste passende Paket-Tag aus den Tags aller Operationen des Pfads. Prüfe Überlappungen wie `/login` und `/login/totp`, wenn du die Regeln änderst.
+- **Unzugeordnete Pfade sichtbar halten.** Der Fallback `churchtools-unmapped` ist ein Split-Artefakt außerhalb der Composer-Paketliste und der CI-Matrix. `split-report.json` listet die Pfade samt Vergleich zum vorherigen Bericht, falls vorhanden. Direkt am PHP-Splitter oder -Generator bewirkt `--strict` einen Fehler bei unzugeordneten Pfaden, nachdem der Splitter den Bericht geschrieben hat. `update.sh` meldet sie nur. Sein Strict-Schalter wird derzeit nicht an die PHP-Skripte weitergegeben.
+- **Autonome Splits.** Der Splitter übernimmt transitive lokale Komponentenreferenzen, Discriminator-Zuordnungen und global oder pro Operation verwendete Security Schemes. Fehlende lokale JSON-Pointer-Ziele führen vor dem Schreiben neuer Splits zu einem Fehler. Prüfe bei Änderungen besonders zyklische Referenzen, Auth-Ausnahmen und die Form leerer JSON-Objekte.
+- **Stabile PHP-Schnittstelle.** Behandle Composer-Namen, PSR-4-Namespaces, öffentliche API-Klassen, Methoden, Modelle und die Paketzuordnung als Schnittstelle für bestehende Nutzer. Der Generator leitet etwa `StevenBuehner\ChurchtoolsPeople` aus `stevenbuehner/churchtools-people` ab. Halte den Runtime-Code von den fachlichen Endpunkten getrennt. Das [Runtime-README](packages/churchtools-runtime-client/README.md) zeigt den Konfigurationsadapter und die Übergabe des Guzzle-Clients an eine generierte API-Klasse.
+- **Versionen und Artefakte.** CI verwendet PHP 8.2, Java 21 und OpenAPI Generator 7.21.0 mit `-g php`. Alle generierten Segmente einschließlich Auth erhalten pro Lauf dieselbe SDK-Version. Die Runtime pflegt ihre Version separat. Auth und Runtime erscheinen als Composer-Empfehlungen und werden nach Bedarf von der Anwendung angefordert. Der Workflow lädt SDK-, Runtime-, Test- und Doku-Artefakte hoch. Die [Installationsanleitung](README.md#installation-mit-composer) beschreibt die lokalen Composer-Repositories für Checkout und CI-Download.
+
+## Lokal arbeiten und verifizieren
+
+Bei Änderungen an CI-/Workflow-Konfiguration und zugehörigen Hilfsskripten keine Tests hinzufügen, erweitern oder ausführen, sofern der Nutzer dies nicht ausdrücklich beauftragt. Syntax-/Lint- und Sichtprüfung genügen. Diese Vorgabe gilt auch für PHP- oder JavaScript-Hilfsskripte. Bestehende automatische CI-Prüfungen bleiben bestehen.
+
+- Verwende je nach Änderung `bash -n update.sh`, `php -l <Datei>`, `jq` zur JSON-Syntaxprüfung sowie Sichtprüfung der YAML, Generatorargumente und Paketmetadaten. Für Diagnosen an generiertem Code dieselbe Generatorversion wie CI verwenden.
+- Für eine lokale Generierung ohne die vorhandenen Pakettests verwende `./update.sh --no-tests --version 1.2.3`. `--dry-run` zeigt Befehle, benötigt aber weiterhin die lokalen Werkzeuge und kann einen alten Split-Bericht lesen. CI und der direkte Generator bauen die Splits selbst. `--package` begrenzt nur die anschließende Generierung.
+- Die Generierung löscht standardmäßig die Paket-, Test- und Doku-Ausgabewurzeln, auch bei `--package`. Für isolierte Läufe neue temporäre Pfade über `--splits=…`, `--build=…`, `--build-tests=…` und `--build-docs=…` übergeben. Split-Verzeichnisse werden nicht vollständig geleert. Nutze einen frischen Split-Pfad, wenn Paketregeln oder Pfade entfernt wurden.
+- Im bestehenden CI-Lauf erfolgt `composer install` bei vorhandenen generierten Tests nach dem Schreiben der finalen Composer-Metadaten. Ein Fehler bei Composer bricht den Job ab. Ein PHPUnit-Exitcode ungleich null wird als Warnung gesammelt.
+
+## Prioritäten für Folgeänderungen
+
+1. **Generatorvalidierung klären.** Der Splitter prüft die Grundstruktur und lokale JSON-Pointer. `--skip-validate-spec` umgeht weiterhin die Generatorvalidierung. Kläre vor einer Änderung des Flags, welche zusätzlichen OpenAPI-Regeln der gepinnte Generator für die Upstream-Spezifikation und ihre Splits meldet.
+2. **PHP-Vorlagen mit dem Generator pflegen.** `-t material/openapi/templates` lädt `model_generic.mustache` und `composer.mustache` direkt aus diesem Verzeichnis. Übernimm bei Generator-Upgrades die aktuelle PHP-Modellvorlage und trage den Guard für leere Property-Namen erneut ein. JMustache 1.16 behandelt leere Strings standardmäßig als wahr, daher prüft der Guard explizit `name.isEmpty`. [OpenAPI Generator – Template-Auflösung](https://openapi-generator.tech/docs/templating/)
+3. **Composer-Verteilung pflegen.** Die Installation erfolgt aus versionierten Paketordnern über Composer-`path`-Repositories. CI-Entwicklungsstände erhalten eine Kennung pro Workflow-Ausführung. Bei einer künftigen Registry-Veröffentlichung stabile SDK-Versionen jeweils nur einem Paketstand zuordnen und die eigenständige Runtime-Version bei Änderungen dieses Pakets pflegen.
+4. **CI und lokalen Aufruf vereinheitlichen.** Verwende eine gemeinsame Generatorversion und klare Strict-Semantik. Behebe die doppelte Split-Ausführung in `update.sh` und ersetze `eval` durch direkte Aufrufe mit getrennten Argumenten. Ziehe einen gemeinsamen Split vor der Paketmatrix in Betracht, sobald Berichte und Paketliste zuverlässig daraus abgeleitet werden.
+5. **Upstream-Import nachvollziehbar machen.** Ein eigener Abrufschritt mit temporärer Datei, Validierung und Diff kann den manuellen Wechsel zum neuen Snapshot sicherer machen. Behalte einen überprüfbaren Git-Diff und dokumentiere notwendige Upstream-Korrekturen. Entscheide ausdrücklich über neue unzugeordnete Pfade, bevor sie in ein veröffentlichtes SDK einfließen.
+
+## OpenAPI-Skill und Referenzen
+
+- Nutze den Community-Skill [`wshobson/agents/openapi-spec-generation`](https://skills.sh/wshobson/agents/openapi-spec-generation) als ergänzende Anleitung, wenn du OpenAPI-3.1-Verträge, Komponenten oder Validierungsregeln bearbeitest. Ist der Skill lokal verfügbar, lies seine `SKILL.md`. Für PHP-Optionen und den ChurchTools-Workflow gelten die gepinnte Generatorversion und diese Datei. Beispiele des Skills zur Erstellung eigener API-Verträge oder SDKs anderer Sprachen sind für diesen Build optionales Hintergrundmaterial.
+- Für PHP-Codegen und Mustache-Overrides verwende die [PHP-Generatoroptionen](https://openapi-generator.tech/docs/generators/php/), die [CLI-Dokumentation](https://openapi-generator.tech/docs/usage/) und die [PHP-Templates in v7.21.0](https://github.com/OpenAPITools/openapi-generator/tree/v7.21.0/modules/openapi-generator/src/main/resources/php).
