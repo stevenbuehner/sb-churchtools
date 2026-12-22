@@ -54,8 +54,8 @@
       "name": "churchtools-events",
       "composerName": "stevenbuehner/churchtools-events",
       "description": "ChurchTools API - Events",
-      "pathPrefixes": ["/events", "/event", "/agendas", "/services", "/servicegroups", "/songs", "/facts"],
-      "tags": ["Event", "Service & Service Groups", "Song", "Fact", "Absence"]
+      "pathPrefixes": ["/events", "/event", "/agendas", "/agendatemplates", "/services", "/servicegroups", "/songs", "/facts"],
+      "tags": ["Event", "Service & Service Groups", "Song", "Fact", "Absence", "Agenda"]
     },
     {
       "name": "churchtools-calendars",

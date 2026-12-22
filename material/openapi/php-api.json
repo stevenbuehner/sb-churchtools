@@ -1,6 +1,18 @@
 {
     "format": 1,
     "operations": {
+        "DELETE /agendatemplates/{agendaId}": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callDeleteAgendatemplatesAgendaId"
+        },
+        "DELETE /agendatemplates/{agendaId}/items/{itemId}": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callDeleteAgendatemplatesAgendaIdItemsItemId"
+        },
+        "DELETE /agendatemplates/{agendaId}/items/{itemId}/servicegroups/{serviceGroupId}": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId"
+        },
         "DELETE /bookings/{bookingId}": {
             "package": "stevenbuehner/churchtools-resources",
             "method": "callDeleteBookingsBookingId"
@@ -400,6 +412,14 @@
         "DELETE /wiki/categories/{wikiCategoryId}/pages/{identifier}": {
             "package": "stevenbuehner/churchtools-wiki",
             "method": "callDeleteWikiCategoriesWikiCategoryIdPagesIdentifier"
+        },
+        "GET /agendatemplates": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callGetAgendatemplates"
+        },
+        "GET /agendatemplates/{agendaId}": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callGetAgendatemplatesAgendaId"
         },
         "GET /bookings": {
             "package": "stevenbuehner/churchtools-resources",
@@ -1617,6 +1637,10 @@
             "package": "stevenbuehner/churchtools-wiki",
             "method": "callGetWikiSearch"
         },
+        "PATCH /agendatemplates/{agendaId}/items/{itemId}": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callPatchAgendatemplatesAgendaIdItemsItemId"
+        },
         "PATCH /chat/{guid}": {
             "package": "stevenbuehner/churchtools-chat",
             "method": "callPatchChatGuid"
@@ -1704,6 +1728,18 @@
         "POST /agendas/send": {
             "package": "stevenbuehner/churchtools-events",
             "method": "callPostAgendasSend"
+        },
+        "POST /agendatemplates": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callPostAgendatemplates"
+        },
+        "POST /agendatemplates/{agendaId}/export": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callPostAgendatemplatesAgendaIdExport"
+        },
+        "POST /agendatemplates/{agendaId}/items": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callPostAgendatemplatesAgendaIdItems"
         },
         "POST /bookings": {
             "package": "stevenbuehner/churchtools-resources",
@@ -2440,6 +2476,18 @@
         "POST /wiki/categories/{wikiCategoryId}/pages": {
             "package": "stevenbuehner/churchtools-wiki",
             "method": "callPostWikiCategoriesWikiCategoryIdPages"
+        },
+        "PUT /agendatemplates/{agendaId}": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callPutAgendatemplatesAgendaId"
+        },
+        "PUT /agendatemplates/{agendaId}/items/{itemId}": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callPutAgendatemplatesAgendaIdItemsItemId"
+        },
+        "PUT /agendatemplates/{agendaId}/items/{itemId}/servicegroups/{serviceGroupId}": {
+            "package": "stevenbuehner/churchtools-events",
+            "method": "callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId"
         },
         "PUT /bookings/{bookingId}": {
             "package": "stevenbuehner/churchtools-resources",
@@ -3614,6 +3662,9 @@
             ],
             "members": {
                 "constant:contentTypes": "public const contentTypes",
+                "content-type:callDeleteAgendatemplatesAgendaId": "'application/json' ,",
+                "content-type:callDeleteAgendatemplatesAgendaIdItemsItemId": "'application/json' ,",
+                "content-type:callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId": "'application/json' ,",
                 "content-type:callDeleteEventsEventId": "'application/json' ,",
                 "content-type:callDeleteEventsEventIdAgenda": "'application/json' ,",
                 "content-type:callDeleteEventsEventIdAgendaItemsItemId": "'application/json' ,",
@@ -3627,6 +3678,8 @@
                 "content-type:callDeleteSongSourcesSongSourceId": "'application/json' ,",
                 "content-type:callDeleteSongsSongId": "'application/json' ,",
                 "content-type:callDeleteSongsSongIdArrangementsArrangementId": "'application/json' ,",
+                "content-type:callGetAgendatemplates": "'application/json' ,",
+                "content-type:callGetAgendatemplatesAgendaId": "'application/json' ,",
                 "content-type:callGetEventMasterdata": "'application/json' ,",
                 "content-type:callGetEvents": "'application/json' ,",
                 "content-type:callGetEventsEventId": "'application/json' ,",
@@ -3655,10 +3708,14 @@
                 "content-type:callGetSongsSongId": "'application/json' ,",
                 "content-type:callGetSongsSongIdArrangements": "'application/json' ,",
                 "content-type:callGetSongsSongIdArrangementsArrangementId": "'application/json' ,",
+                "content-type:callPatchAgendatemplatesAgendaIdItemsItemId": "'application/json' ,",
                 "content-type:callPatchEventsEventId": "'application/json' ,",
                 "content-type:callPatchEventsEventIdAgendaItemsItemId": "'application/json' ,",
                 "content-type:callPatchSongsSongIdArrangementsArrangementIdDefault": "'application/json' ,",
                 "content-type:callPostAgendasSend": "'application/json' ,",
+                "content-type:callPostAgendatemplates": "'application/json' ,",
+                "content-type:callPostAgendatemplatesAgendaIdExport": "'application/json' ,",
+                "content-type:callPostAgendatemplatesAgendaIdItems": "'application/json' ,",
                 "content-type:callPostEventsEventIdAgendaExport": "'application/json' ,",
                 "content-type:callPostEventsEventIdAgendaIntegrate": "'application/json' ,",
                 "content-type:callPostEventsEventIdAgendaItems": "'application/json' ,",
@@ -3684,6 +3741,9 @@
                 "content-type:callPostSongsSongIdArrangements": "'application/json' ,",
                 "content-type:callPostSongsSongIdArrangementsArrangementIdFilesCcli": "'application/json' ,",
                 "content-type:callPostSongsSongIdArrangementsArrangementIdFilesFileIdTranspose": "'application/json' ,",
+                "content-type:callPutAgendatemplatesAgendaId": "'application/json' ,",
+                "content-type:callPutAgendatemplatesAgendaIdItemsItemId": "'application/json' ,",
+                "content-type:callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId": "'application/json' ,",
                 "content-type:callPutEventsEventId": "'application/json' ,",
                 "content-type:callPutEventsEventIdAgenda": "'application/json' ,",
                 "content-type:callPutEventsEventIdAgendaItemsItemId": "'application/json' ,",
@@ -3701,6 +3761,21 @@
                 "content-type:callPutSongsSongId": "'application/json' ,",
                 "content-type:callPutSongsSongIdArrangementsArrangementId": "'application/json' ,",
                 "method:__construct": "public function __construct ( ? ClientInterface $client = null , ? Configuration $config = null , ? HeaderSelector $selector = null , int $hostIndex = 0 ) | $client ClientInterface | $config Configuration | $selector HeaderSelector | $hostIndex int",
+                "method:callDeleteAgendatemplatesAgendaId": "public function callDeleteAgendatemplatesAgendaId ( $fieldAgendaId , $fieldDryRun = false , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaId' ] [ 0 ] ) | return void | $fieldAgendaId int | $fieldDryRun bool|null | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdAsync": "public function callDeleteAgendatemplatesAgendaIdAsync ( $fieldAgendaId , $fieldDryRun = false , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldDryRun bool|null | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdAsyncWithHttpInfo": "public function callDeleteAgendatemplatesAgendaIdAsyncWithHttpInfo ( $fieldAgendaId , $fieldDryRun = false , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldDryRun bool|null | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemId": "public function callDeleteAgendatemplatesAgendaIdItemsItemId ( $fieldAgendaId , $fieldItemId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return void | $fieldAgendaId int | $fieldItemId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemIdAsync": "public function callDeleteAgendatemplatesAgendaIdItemsItemIdAsync ( $fieldAgendaId , $fieldItemId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemIdAsyncWithHttpInfo": "public function callDeleteAgendatemplatesAgendaIdItemsItemIdAsyncWithHttpInfo ( $fieldAgendaId , $fieldItemId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemIdRequest": "public function callDeleteAgendatemplatesAgendaIdItemsItemIdRequest ( $fieldAgendaId , $fieldItemId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldAgendaId int | $fieldItemId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId": "public function callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return void | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdAsync": "public function callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdAsync ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdAsyncWithHttpInfo": "public function callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdAsyncWithHttpInfo ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdRequest": "public function callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdRequest ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdWithHttpInfo": "public function callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdWithHttpInfo ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return array | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdItemsItemIdWithHttpInfo": "public function callDeleteAgendatemplatesAgendaIdItemsItemIdWithHttpInfo ( $fieldAgendaId , $fieldItemId , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return array | $fieldAgendaId int | $fieldItemId int | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdRequest": "public function callDeleteAgendatemplatesAgendaIdRequest ( $fieldAgendaId , $fieldDryRun = false , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldAgendaId int | $fieldDryRun bool|null | $contentType string",
+                "method:callDeleteAgendatemplatesAgendaIdWithHttpInfo": "public function callDeleteAgendatemplatesAgendaIdWithHttpInfo ( $fieldAgendaId , $fieldDryRun = false , string $contentType = self :: contentTypes [ 'callDeleteAgendatemplatesAgendaId' ] [ 0 ] ) | return array | $fieldAgendaId int | $fieldDryRun bool|null | $contentType string",
                 "method:callDeleteEventsEventId": "public function callDeleteEventsEventId ( $fieldEventId , $fieldDryRun = false , $fieldSendMail = false , string $contentType = self :: contentTypes [ 'callDeleteEventsEventId' ] [ 0 ] ) | return void | $fieldEventId int | $fieldDryRun bool|null | $fieldSendMail bool|null | $contentType string",
                 "method:callDeleteEventsEventIdAgenda": "public function callDeleteEventsEventIdAgenda ( $fieldEventId , string $contentType = self :: contentTypes [ 'callDeleteEventsEventIdAgenda' ] [ 0 ] ) | return void | $fieldEventId int | $contentType string",
                 "method:callDeleteEventsEventIdAgendaAsync": "public function callDeleteEventsEventIdAgendaAsync ( $fieldEventId , string $contentType = self :: contentTypes [ 'callDeleteEventsEventIdAgenda' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldEventId int | $contentType string",
@@ -3766,6 +3841,16 @@
                 "method:callDeleteSongsSongIdAsyncWithHttpInfo": "public function callDeleteSongsSongIdAsyncWithHttpInfo ( $fieldSongId , string $contentType = self :: contentTypes [ 'callDeleteSongsSongId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldSongId int | $contentType string",
                 "method:callDeleteSongsSongIdRequest": "public function callDeleteSongsSongIdRequest ( $fieldSongId , string $contentType = self :: contentTypes [ 'callDeleteSongsSongId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldSongId int | $contentType string",
                 "method:callDeleteSongsSongIdWithHttpInfo": "public function callDeleteSongsSongIdWithHttpInfo ( $fieldSongId , string $contentType = self :: contentTypes [ 'callDeleteSongsSongId' ] [ 0 ] ) | return array | $fieldSongId int | $contentType string",
+                "method:callGetAgendatemplates": "public function callGetAgendatemplates ( string $contentType = self :: contentTypes [ 'callGetAgendatemplates' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallGetAgendatemplates200Response|string|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response | $contentType string",
+                "method:callGetAgendatemplatesAgendaId": "public function callGetAgendatemplatesAgendaId ( $fieldAgendaId , string $contentType = self :: contentTypes [ 'callGetAgendatemplatesAgendaId' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgenda200Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|string|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response | $fieldAgendaId int | $contentType string",
+                "method:callGetAgendatemplatesAgendaIdAsync": "public function callGetAgendatemplatesAgendaIdAsync ( $fieldAgendaId , string $contentType = self :: contentTypes [ 'callGetAgendatemplatesAgendaId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $contentType string",
+                "method:callGetAgendatemplatesAgendaIdAsyncWithHttpInfo": "public function callGetAgendatemplatesAgendaIdAsyncWithHttpInfo ( $fieldAgendaId , string $contentType = self :: contentTypes [ 'callGetAgendatemplatesAgendaId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $contentType string",
+                "method:callGetAgendatemplatesAgendaIdRequest": "public function callGetAgendatemplatesAgendaIdRequest ( $fieldAgendaId , string $contentType = self :: contentTypes [ 'callGetAgendatemplatesAgendaId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldAgendaId int | $contentType string",
+                "method:callGetAgendatemplatesAgendaIdWithHttpInfo": "public function callGetAgendatemplatesAgendaIdWithHttpInfo ( $fieldAgendaId , string $contentType = self :: contentTypes [ 'callGetAgendatemplatesAgendaId' ] [ 0 ] ) | return array | $fieldAgendaId int | $contentType string",
+                "method:callGetAgendatemplatesAsync": "public function callGetAgendatemplatesAsync ( string $contentType = self :: contentTypes [ 'callGetAgendatemplates' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $contentType string",
+                "method:callGetAgendatemplatesAsyncWithHttpInfo": "public function callGetAgendatemplatesAsyncWithHttpInfo ( string $contentType = self :: contentTypes [ 'callGetAgendatemplates' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $contentType string",
+                "method:callGetAgendatemplatesRequest": "public function callGetAgendatemplatesRequest ( string $contentType = self :: contentTypes [ 'callGetAgendatemplates' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $contentType string",
+                "method:callGetAgendatemplatesWithHttpInfo": "public function callGetAgendatemplatesWithHttpInfo ( string $contentType = self :: contentTypes [ 'callGetAgendatemplates' ] [ 0 ] ) | return array | $contentType string",
                 "method:callGetEventMasterdata": "public function callGetEventMasterdata ( string $contentType = self :: contentTypes [ 'callGetEventMasterdata' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallGetEventMasterdata200Response|string|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response | $contentType string",
                 "method:callGetEventMasterdataAsync": "public function callGetEventMasterdataAsync ( string $contentType = self :: contentTypes [ 'callGetEventMasterdata' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $contentType string",
                 "method:callGetEventMasterdataAsyncWithHttpInfo": "public function callGetEventMasterdataAsyncWithHttpInfo ( string $contentType = self :: contentTypes [ 'callGetEventMasterdata' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $contentType string",
@@ -3906,6 +3991,11 @@
                 "method:callGetSongsSongIdRequest": "public function callGetSongsSongIdRequest ( $fieldSongId , $fieldInclude = null , string $contentType = self :: contentTypes [ 'callGetSongsSongId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldSongId int | $fieldInclude string[]|null | $contentType string",
                 "method:callGetSongsSongIdWithHttpInfo": "public function callGetSongsSongIdWithHttpInfo ( $fieldSongId , $fieldInclude = null , string $contentType = self :: contentTypes [ 'callGetSongsSongId' ] [ 0 ] ) | return array | $fieldSongId int | $fieldInclude string[]|null | $contentType string",
                 "method:callGetSongsWithHttpInfo": "public function callGetSongsWithHttpInfo ( $fieldSongCategoryIds = null , $fieldIds2 = null , $fieldPractice = null , $fieldKeyOfArrangement2 = null , $fieldName = null , $fieldQuery = null , $fieldInclude = null , $fieldPage = 1 , $fieldLimit = 10 , string $contentType = self :: contentTypes [ 'callGetSongs' ] [ 0 ] ) | return array | $fieldSongCategoryIds int[]|null | $fieldIds2 int[]|null | $fieldPractice bool|null | $fieldKeyOfArrangement2 string|null | $fieldName string|null | $fieldQuery string|null | $fieldInclude string[]|null | $fieldPage int|null | $fieldLimit int|null | $contentType string",
+                "method:callPatchAgendatemplatesAgendaIdItemsItemId": "public function callPatchAgendatemplatesAgendaIdItemsItemId ( $fieldAgendaId , $fieldItemId , $call_patch_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , string $contentType = self :: contentTypes [ 'callPatchAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItems201Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|string | $fieldAgendaId int | $fieldItemId int | $call_patch_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPatchEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $contentType string",
+                "method:callPatchAgendatemplatesAgendaIdItemsItemIdAsync": "public function callPatchAgendatemplatesAgendaIdItemsItemIdAsync ( $fieldAgendaId , $fieldItemId , $call_patch_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , string $contentType = self :: contentTypes [ 'callPatchAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $call_patch_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPatchEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $contentType string",
+                "method:callPatchAgendatemplatesAgendaIdItemsItemIdAsyncWithHttpInfo": "public function callPatchAgendatemplatesAgendaIdItemsItemIdAsyncWithHttpInfo ( $fieldAgendaId , $fieldItemId , $call_patch_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , string $contentType = self :: contentTypes [ 'callPatchAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $call_patch_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPatchEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $contentType string",
+                "method:callPatchAgendatemplatesAgendaIdItemsItemIdRequest": "public function callPatchAgendatemplatesAgendaIdItemsItemIdRequest ( $fieldAgendaId , $fieldItemId , $call_patch_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , string $contentType = self :: contentTypes [ 'callPatchAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldAgendaId int | $fieldItemId int | $call_patch_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPatchEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $contentType string",
+                "method:callPatchAgendatemplatesAgendaIdItemsItemIdWithHttpInfo": "public function callPatchAgendatemplatesAgendaIdItemsItemIdWithHttpInfo ( $fieldAgendaId , $fieldItemId , $call_patch_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , string $contentType = self :: contentTypes [ 'callPatchAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return array | $fieldAgendaId int | $fieldItemId int | $call_patch_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPatchEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $contentType string",
                 "method:callPatchEventsEventId": "public function callPatchEventsEventId ( $fieldEventId , $call_patch_events_event_id_request , string $contentType = self :: contentTypes [ 'callPatchEventsEventId' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPatchEventsEventId200Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|string|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response | $fieldEventId int | $call_patch_events_event_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPatchEventsEventIdRequest | $contentType string",
                 "method:callPatchEventsEventIdAgendaItemsItemId": "public function callPatchEventsEventIdAgendaItemsItemId ( $fieldEventId , $fieldItemId , $call_patch_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , string $contentType = self :: contentTypes [ 'callPatchEventsEventIdAgendaItemsItemId' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItems201Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|string | $fieldEventId int | $fieldItemId int | $call_patch_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPatchEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $contentType string",
                 "method:callPatchEventsEventIdAgendaItemsItemIdAsync": "public function callPatchEventsEventIdAgendaItemsItemIdAsync ( $fieldEventId , $fieldItemId , $call_patch_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , string $contentType = self :: contentTypes [ 'callPatchEventsEventIdAgendaItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldEventId int | $fieldItemId int | $call_patch_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPatchEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $contentType string",
@@ -3926,6 +4016,21 @@
                 "method:callPostAgendasSendAsyncWithHttpInfo": "public function callPostAgendasSendAsyncWithHttpInfo ( $call_post_agendas_send_request , string $contentType = self :: contentTypes [ 'callPostAgendasSend' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $call_post_agendas_send_request \\StevenBuehner\\ChurchTools\\Model\\CallPostAgendasSendRequest | $contentType string",
                 "method:callPostAgendasSendRequest": "public function callPostAgendasSendRequest ( $call_post_agendas_send_request , string $contentType = self :: contentTypes [ 'callPostAgendasSend' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $call_post_agendas_send_request \\StevenBuehner\\ChurchTools\\Model\\CallPostAgendasSendRequest | $contentType string",
                 "method:callPostAgendasSendWithHttpInfo": "public function callPostAgendasSendWithHttpInfo ( $call_post_agendas_send_request , string $contentType = self :: contentTypes [ 'callPostAgendasSend' ] [ 0 ] ) | return array | $call_post_agendas_send_request \\StevenBuehner\\ChurchTools\\Model\\CallPostAgendasSendRequest | $contentType string",
+                "method:callPostAgendatemplates": "public function callPostAgendatemplates ( $call_post_agendatemplates_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplates' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgenda200Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|string|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response | $call_post_agendatemplates_request \\StevenBuehner\\ChurchTools\\Model\\CallPostAgendatemplatesRequest | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdExport": "public function callPostAgendatemplatesAgendaIdExport ( $fieldFormat , $fieldAgendaId , $call_post_events_event_id_agenda_export_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdExport' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExport200Response|string|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response | $fieldFormat string | $fieldAgendaId int | $call_post_events_event_id_agenda_export_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExportRequest | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdExportAsync": "public function callPostAgendatemplatesAgendaIdExportAsync ( $fieldFormat , $fieldAgendaId , $call_post_events_event_id_agenda_export_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdExport' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldFormat string | $fieldAgendaId int | $call_post_events_event_id_agenda_export_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExportRequest | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdExportAsyncWithHttpInfo": "public function callPostAgendatemplatesAgendaIdExportAsyncWithHttpInfo ( $fieldFormat , $fieldAgendaId , $call_post_events_event_id_agenda_export_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdExport' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldFormat string | $fieldAgendaId int | $call_post_events_event_id_agenda_export_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExportRequest | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdExportRequest": "public function callPostAgendatemplatesAgendaIdExportRequest ( $fieldFormat , $fieldAgendaId , $call_post_events_event_id_agenda_export_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdExport' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldFormat string | $fieldAgendaId int | $call_post_events_event_id_agenda_export_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExportRequest | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdExportWithHttpInfo": "public function callPostAgendatemplatesAgendaIdExportWithHttpInfo ( $fieldFormat , $fieldAgendaId , $call_post_events_event_id_agenda_export_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdExport' ] [ 0 ] ) | return array | $fieldFormat string | $fieldAgendaId int | $call_post_events_event_id_agenda_export_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExportRequest | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdItems": "public function callPostAgendatemplatesAgendaIdItems ( $fieldAgendaId , $call_post_events_event_id_agenda_items_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdItems' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItems201Response|string | $fieldAgendaId int | $call_post_events_event_id_agenda_items_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItemsRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdItemsAsync": "public function callPostAgendatemplatesAgendaIdItemsAsync ( $fieldAgendaId , $call_post_events_event_id_agenda_items_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdItems' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $call_post_events_event_id_agenda_items_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItemsRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdItemsAsyncWithHttpInfo": "public function callPostAgendatemplatesAgendaIdItemsAsyncWithHttpInfo ( $fieldAgendaId , $call_post_events_event_id_agenda_items_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdItems' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $call_post_events_event_id_agenda_items_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItemsRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdItemsRequest": "public function callPostAgendatemplatesAgendaIdItemsRequest ( $fieldAgendaId , $call_post_events_event_id_agenda_items_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdItems' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldAgendaId int | $call_post_events_event_id_agenda_items_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItemsRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPostAgendatemplatesAgendaIdItemsWithHttpInfo": "public function callPostAgendatemplatesAgendaIdItemsWithHttpInfo ( $fieldAgendaId , $call_post_events_event_id_agenda_items_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPostAgendatemplatesAgendaIdItems' ] [ 0 ] ) | return array | $fieldAgendaId int | $call_post_events_event_id_agenda_items_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItemsRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPostAgendatemplatesAsync": "public function callPostAgendatemplatesAsync ( $call_post_agendatemplates_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplates' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $call_post_agendatemplates_request \\StevenBuehner\\ChurchTools\\Model\\CallPostAgendatemplatesRequest | $contentType string",
+                "method:callPostAgendatemplatesAsyncWithHttpInfo": "public function callPostAgendatemplatesAsyncWithHttpInfo ( $call_post_agendatemplates_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplates' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $call_post_agendatemplates_request \\StevenBuehner\\ChurchTools\\Model\\CallPostAgendatemplatesRequest | $contentType string",
+                "method:callPostAgendatemplatesRequest": "public function callPostAgendatemplatesRequest ( $call_post_agendatemplates_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplates' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $call_post_agendatemplates_request \\StevenBuehner\\ChurchTools\\Model\\CallPostAgendatemplatesRequest | $contentType string",
+                "method:callPostAgendatemplatesWithHttpInfo": "public function callPostAgendatemplatesWithHttpInfo ( $call_post_agendatemplates_request , string $contentType = self :: contentTypes [ 'callPostAgendatemplates' ] [ 0 ] ) | return array | $call_post_agendatemplates_request \\StevenBuehner\\ChurchTools\\Model\\CallPostAgendatemplatesRequest | $contentType string",
                 "method:callPostEventsEventIdAgendaExport": "public function callPostEventsEventIdAgendaExport ( $fieldEventId , $fieldFormat , $call_post_events_event_id_agenda_export_request , string $contentType = self :: contentTypes [ 'callPostEventsEventIdAgendaExport' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExport200Response|string|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response | $fieldEventId int | $fieldFormat string | $call_post_events_event_id_agenda_export_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExportRequest | $contentType string",
                 "method:callPostEventsEventIdAgendaExportAsync": "public function callPostEventsEventIdAgendaExportAsync ( $fieldEventId , $fieldFormat , $call_post_events_event_id_agenda_export_request , string $contentType = self :: contentTypes [ 'callPostEventsEventIdAgendaExport' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldEventId int | $fieldFormat string | $call_post_events_event_id_agenda_export_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExportRequest | $contentType string",
                 "method:callPostEventsEventIdAgendaExportAsyncWithHttpInfo": "public function callPostEventsEventIdAgendaExportAsyncWithHttpInfo ( $fieldEventId , $fieldFormat , $call_post_events_event_id_agenda_export_request , string $contentType = self :: contentTypes [ 'callPostEventsEventIdAgendaExport' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldEventId int | $fieldFormat string | $call_post_events_event_id_agenda_export_request \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaExportRequest | $contentType string",
@@ -4051,6 +4156,21 @@
                 "method:callPostSongsSongIdArrangementsRequest": "public function callPostSongsSongIdArrangementsRequest ( $fieldSongId , $call_post_songs_request_all_of_arrangements_inner , string $contentType = self :: contentTypes [ 'callPostSongsSongIdArrangements' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldSongId int | $call_post_songs_request_all_of_arrangements_inner \\StevenBuehner\\ChurchTools\\Model\\CallPostSongsRequestAllOfArrangementsInner | $contentType string",
                 "method:callPostSongsSongIdArrangementsWithHttpInfo": "public function callPostSongsSongIdArrangementsWithHttpInfo ( $fieldSongId , $call_post_songs_request_all_of_arrangements_inner , string $contentType = self :: contentTypes [ 'callPostSongsSongIdArrangements' ] [ 0 ] ) | return array | $fieldSongId int | $call_post_songs_request_all_of_arrangements_inner \\StevenBuehner\\ChurchTools\\Model\\CallPostSongsRequestAllOfArrangementsInner | $contentType string",
                 "method:callPostSongsWithHttpInfo": "public function callPostSongsWithHttpInfo ( $call_post_songs_request , string $contentType = self :: contentTypes [ 'callPostSongs' ] [ 0 ] ) | return array | $call_post_songs_request \\StevenBuehner\\ChurchTools\\Model\\CallPostSongsRequest | $contentType string",
+                "method:callPutAgendatemplatesAgendaId": "public function callPutAgendatemplatesAgendaId ( $fieldAgendaId , $call_put_agendatemplates_agenda_id_request , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaId' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgenda200Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|string|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response | $fieldAgendaId int | $call_put_agendatemplates_agenda_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutAgendatemplatesAgendaIdRequest | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdAsync": "public function callPutAgendatemplatesAgendaIdAsync ( $fieldAgendaId , $call_put_agendatemplates_agenda_id_request , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $call_put_agendatemplates_agenda_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutAgendatemplatesAgendaIdRequest | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdAsyncWithHttpInfo": "public function callPutAgendatemplatesAgendaIdAsyncWithHttpInfo ( $fieldAgendaId , $call_put_agendatemplates_agenda_id_request , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $call_put_agendatemplates_agenda_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutAgendatemplatesAgendaIdRequest | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemId": "public function callPutAgendatemplatesAgendaIdItemsItemId ( $fieldAgendaId , $fieldItemId , $call_put_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItems201Response|string | $fieldAgendaId int | $fieldItemId int | $call_put_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemIdAsync": "public function callPutAgendatemplatesAgendaIdItemsItemIdAsync ( $fieldAgendaId , $fieldItemId , $call_put_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $call_put_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemIdAsyncWithHttpInfo": "public function callPutAgendatemplatesAgendaIdItemsItemIdAsyncWithHttpInfo ( $fieldAgendaId , $fieldItemId , $call_put_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $call_put_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemIdRequest": "public function callPutAgendatemplatesAgendaIdItemsItemIdRequest ( $fieldAgendaId , $fieldItemId , $call_put_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldAgendaId int | $fieldItemId int | $call_put_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId": "public function callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return void | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdServicegroupsServiceGroupIdRequest|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdAsync": "public function callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdAsync ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdServicegroupsServiceGroupIdRequest|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdAsyncWithHttpInfo": "public function callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdAsyncWithHttpInfo ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdServicegroupsServiceGroupIdRequest|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdRequest": "public function callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdRequest ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdServicegroupsServiceGroupIdRequest|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdWithHttpInfo": "public function callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupIdWithHttpInfo ( $fieldAgendaId , $fieldItemId , $fieldServiceGroupId , $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemIdServicegroupsServiceGroupId' ] [ 0 ] ) | return array | $fieldAgendaId int | $fieldItemId int | $fieldServiceGroupId int | $call_put_events_event_id_agenda_items_item_id_servicegroups_service_group_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdServicegroupsServiceGroupIdRequest|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdItemsItemIdWithHttpInfo": "public function callPutAgendatemplatesAgendaIdItemsItemIdWithHttpInfo ( $fieldAgendaId , $fieldItemId , $call_put_events_event_id_agenda_items_item_id_request , $fieldBeforeId = null , $fieldAfterId = null , $fieldSortKey = null , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaIdItemsItemId' ] [ 0 ] ) | return array | $fieldAgendaId int | $fieldItemId int | $call_put_events_event_id_agenda_items_item_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaItemsItemIdRequest | $fieldBeforeId int|null | $fieldAfterId int|null | $fieldSortKey int|null | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdRequest": "public function callPutAgendatemplatesAgendaIdRequest ( $fieldAgendaId , $call_put_agendatemplates_agenda_id_request , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaId' ] [ 0 ] ) | return \\GuzzleHttp\\Psr7\\Request | $fieldAgendaId int | $call_put_agendatemplates_agenda_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutAgendatemplatesAgendaIdRequest | $contentType string",
+                "method:callPutAgendatemplatesAgendaIdWithHttpInfo": "public function callPutAgendatemplatesAgendaIdWithHttpInfo ( $fieldAgendaId , $call_put_agendatemplates_agenda_id_request , string $contentType = self :: contentTypes [ 'callPutAgendatemplatesAgendaId' ] [ 0 ] ) | return array | $fieldAgendaId int | $call_put_agendatemplates_agenda_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutAgendatemplatesAgendaIdRequest | $contentType string",
                 "method:callPutEventsEventId": "public function callPutEventsEventId ( $fieldEventId , $call_put_events_event_id_request , string $contentType = self :: contentTypes [ 'callPutEventsEventId' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventId200Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|string|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response|\\StevenBuehner\\ChurchTools\\Model\\CallPostLoginToken400Response | $fieldEventId int | $call_put_events_event_id_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdRequest | $contentType string",
                 "method:callPutEventsEventIdAgenda": "public function callPutEventsEventIdAgenda ( $fieldEventId , $fieldTemplateId2 = null , $fieldEventId2 = null , $call_put_events_event_id_agenda_request = null , string $contentType = self :: contentTypes [ 'callPutEventsEventIdAgenda' ] [ 0 ] ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgenda200Response|string | $fieldEventId int | $fieldTemplateId2 int|null | $fieldEventId2 int|null | $call_put_events_event_id_agenda_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaRequest|null | $contentType string",
                 "method:callPutEventsEventIdAgendaAsync": "public function callPutEventsEventIdAgendaAsync ( $fieldEventId , $fieldTemplateId2 = null , $fieldEventId2 = null , $call_put_events_event_id_agenda_request = null , string $contentType = self :: contentTypes [ 'callPutEventsEventIdAgenda' ] [ 0 ] ) | return \\GuzzleHttp\\Promise\\PromiseInterface | $fieldEventId int | $fieldTemplateId2 int|null | $fieldEventId2 int|null | $call_put_events_event_id_agenda_request \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaRequest|null | $contentType string",
@@ -8149,6 +8269,40 @@
                 "method:openAPIFormats": "public static function openAPIFormats ( ) | return array",
                 "method:openAPITypes": "public static function openAPITypes ( ) | return array",
                 "method:setFieldRedirect": "public function setFieldRedirect ( $fieldRedirect ) | return self | $fieldRedirect string",
+                "method:setters": "public static function setters ( ) | return array",
+                "method:toHeaderValue": "public function toHeaderValue ( ) | return string",
+                "method:valid": "public function valid ( ) | return bool"
+            }
+        },
+        "StevenBuehner\\ChurchTools\\Model\\CallGetAgendatemplates200Response": {
+            "package": "stevenbuehner/churchtools-common",
+            "kind": "class",
+            "declaration": "class CallGetAgendatemplates200Response implements ModelInterface , ArrayAccess , \\JsonSerializable",
+            "imports": [
+                "use \\ArrayAccess",
+                "use \\StevenBuehner\\ChurchTools\\ObjectSerializer"
+            ],
+            "members": {
+                "constant:DISCRIMINATOR": "public const DISCRIMINATOR = null",
+                "method:__construct": "public function __construct ( ? array $data = null ) | $data mixed[]|null",
+                "method:__toString": "public function __toString ( ) | return string",
+                "method:attributeMap": "public static function attributeMap ( ) | return array",
+                "method:getFieldData": "public function getFieldData ( ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgenda200ResponseData[]",
+                "method:getFieldMeta": "public function getFieldMeta ( ) | return \\StevenBuehner\\ChurchTools\\Model\\CallGetOauthclients200ResponseMeta",
+                "method:getModelName": "public function getModelName ( ) | return string",
+                "method:getters": "public static function getters ( ) | return array",
+                "method:isNullable": "public static function isNullable ( string $property ) : bool | return bool | $property string",
+                "method:isNullableSetToNull": "public function isNullableSetToNull ( string $property ) : bool | return bool | $property string",
+                "method:jsonSerialize": "#[ \\ReturnTypeWillChange ] public function jsonSerialize ( ) | return mixed",
+                "method:listInvalidProperties": "public function listInvalidProperties ( ) | return array",
+                "method:offsetExists": "public function offsetExists ( mixed $offset ) : bool | return boolean | $offset integer|string",
+                "method:offsetGet": "#[ \\ReturnTypeWillChange ] public function offsetGet ( mixed $offset ) | return mixed|null | $offset integer|string",
+                "method:offsetSet": "public function offsetSet ( $offset , $value ) : void | return void | $offset int|null | $value mixed",
+                "method:offsetUnset": "public function offsetUnset ( mixed $offset ) : void | return void | $offset integer|string",
+                "method:openAPIFormats": "public static function openAPIFormats ( ) | return array",
+                "method:openAPITypes": "public static function openAPITypes ( ) | return array",
+                "method:setFieldData": "public function setFieldData ( $fieldData ) | return self | $fieldData \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgenda200ResponseData[]",
+                "method:setFieldMeta": "public function setFieldMeta ( $fieldMeta ) | return self | $fieldMeta \\StevenBuehner\\ChurchTools\\Model\\CallGetOauthclients200ResponseMeta",
                 "method:setters": "public static function setters ( ) | return array",
                 "method:toHeaderValue": "public function toHeaderValue ( ) | return string",
                 "method:valid": "public function valid ( ) | return bool"
@@ -52653,6 +52807,46 @@
                 "method:valid": "public function valid ( ) | return bool"
             }
         },
+        "StevenBuehner\\ChurchTools\\Model\\CallPostAgendatemplatesRequest": {
+            "package": "stevenbuehner/churchtools-common",
+            "kind": "class",
+            "declaration": "class CallPostAgendatemplatesRequest implements ModelInterface , ArrayAccess , \\JsonSerializable",
+            "imports": [
+                "use \\ArrayAccess",
+                "use \\StevenBuehner\\ChurchTools\\ObjectSerializer"
+            ],
+            "members": {
+                "constant:DISCRIMINATOR": "public const DISCRIMINATOR = null",
+                "method:__construct": "public function __construct ( ? array $data = null ) | $data mixed[]|null",
+                "method:__toString": "public function __toString ( ) | return string",
+                "method:attributeMap": "public static function attributeMap ( ) | return array",
+                "method:getFieldCalendarId": "public function getFieldCalendarId ( ) | return int",
+                "method:getFieldEventStartPosition": "public function getFieldEventStartPosition ( ) | return int|null",
+                "method:getFieldItems": "public function getFieldItems ( ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItemsRequest[]|null",
+                "method:getFieldName": "public function getFieldName ( ) | return string",
+                "method:getFieldSeries": "public function getFieldSeries ( ) | return string|null",
+                "method:getModelName": "public function getModelName ( ) | return string",
+                "method:getters": "public static function getters ( ) | return array",
+                "method:isNullable": "public static function isNullable ( string $property ) : bool | return bool | $property string",
+                "method:isNullableSetToNull": "public function isNullableSetToNull ( string $property ) : bool | return bool | $property string",
+                "method:jsonSerialize": "#[ \\ReturnTypeWillChange ] public function jsonSerialize ( ) | return mixed",
+                "method:listInvalidProperties": "public function listInvalidProperties ( ) | return array",
+                "method:offsetExists": "public function offsetExists ( mixed $offset ) : bool | return boolean | $offset integer|string",
+                "method:offsetGet": "#[ \\ReturnTypeWillChange ] public function offsetGet ( mixed $offset ) | return mixed|null | $offset integer|string",
+                "method:offsetSet": "public function offsetSet ( $offset , $value ) : void | return void | $offset int|null | $value mixed",
+                "method:offsetUnset": "public function offsetUnset ( mixed $offset ) : void | return void | $offset integer|string",
+                "method:openAPIFormats": "public static function openAPIFormats ( ) | return array",
+                "method:openAPITypes": "public static function openAPITypes ( ) | return array",
+                "method:setFieldCalendarId": "public function setFieldCalendarId ( $fieldCalendarId ) | return self | $fieldCalendarId int",
+                "method:setFieldEventStartPosition": "public function setFieldEventStartPosition ( $fieldEventStartPosition ) | return self | $fieldEventStartPosition int|null",
+                "method:setFieldItems": "public function setFieldItems ( $fieldItems ) | return self | $fieldItems \\StevenBuehner\\ChurchTools\\Model\\CallPostEventsEventIdAgendaItemsRequest[]|null",
+                "method:setFieldName": "public function setFieldName ( $fieldName ) | return self | $fieldName string",
+                "method:setFieldSeries": "public function setFieldSeries ( $fieldSeries ) | return self | $fieldSeries string|null",
+                "method:setters": "public static function setters ( ) | return array",
+                "method:toHeaderValue": "public function toHeaderValue ( ) | return string",
+                "method:valid": "public function valid ( ) | return bool"
+            }
+        },
         "StevenBuehner\\ChurchTools\\Model\\CallPostBookings201Response": {
             "package": "stevenbuehner/churchtools-common",
             "kind": "class",
@@ -69664,6 +69858,46 @@
                 "method:setFieldTitle": "public function setFieldTitle ( $fieldTitle ) | return self | $fieldTitle string",
                 "method:setFieldVersion": "public function setFieldVersion ( $fieldVersion ) | return self | $fieldVersion int",
                 "method:setFieldWikiCategory": "public function setFieldWikiCategory ( $fieldWikiCategory ) | return self | $fieldWikiCategory \\StevenBuehner\\ChurchTools\\Model\\WikiPageWikiCategory",
+                "method:setters": "public static function setters ( ) | return array",
+                "method:toHeaderValue": "public function toHeaderValue ( ) | return string",
+                "method:valid": "public function valid ( ) | return bool"
+            }
+        },
+        "StevenBuehner\\ChurchTools\\Model\\CallPutAgendatemplatesAgendaIdRequest": {
+            "package": "stevenbuehner/churchtools-common",
+            "kind": "class",
+            "declaration": "class CallPutAgendatemplatesAgendaIdRequest implements ModelInterface , ArrayAccess , \\JsonSerializable",
+            "imports": [
+                "use \\ArrayAccess",
+                "use \\StevenBuehner\\ChurchTools\\ObjectSerializer"
+            ],
+            "members": {
+                "constant:DISCRIMINATOR": "public const DISCRIMINATOR = null",
+                "method:__construct": "public function __construct ( ? array $data = null ) | $data mixed[]|null",
+                "method:__toString": "public function __toString ( ) | return string",
+                "method:attributeMap": "public static function attributeMap ( ) | return array",
+                "method:getFieldCalendarId": "public function getFieldCalendarId ( ) | return int",
+                "method:getFieldEventStartPosition": "public function getFieldEventStartPosition ( ) | return int|null",
+                "method:getFieldItems": "public function getFieldItems ( ) | return \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaRequestAnyOfAllOfItemsInner[]|null",
+                "method:getFieldName": "public function getFieldName ( ) | return string",
+                "method:getFieldSeries": "public function getFieldSeries ( ) | return string|null",
+                "method:getModelName": "public function getModelName ( ) | return string",
+                "method:getters": "public static function getters ( ) | return array",
+                "method:isNullable": "public static function isNullable ( string $property ) : bool | return bool | $property string",
+                "method:isNullableSetToNull": "public function isNullableSetToNull ( string $property ) : bool | return bool | $property string",
+                "method:jsonSerialize": "#[ \\ReturnTypeWillChange ] public function jsonSerialize ( ) | return mixed",
+                "method:listInvalidProperties": "public function listInvalidProperties ( ) | return array",
+                "method:offsetExists": "public function offsetExists ( mixed $offset ) : bool | return boolean | $offset integer|string",
+                "method:offsetGet": "#[ \\ReturnTypeWillChange ] public function offsetGet ( mixed $offset ) | return mixed|null | $offset integer|string",
+                "method:offsetSet": "public function offsetSet ( $offset , $value ) : void | return void | $offset int|null | $value mixed",
+                "method:offsetUnset": "public function offsetUnset ( mixed $offset ) : void | return void | $offset integer|string",
+                "method:openAPIFormats": "public static function openAPIFormats ( ) | return array",
+                "method:openAPITypes": "public static function openAPITypes ( ) | return array",
+                "method:setFieldCalendarId": "public function setFieldCalendarId ( $fieldCalendarId ) | return self | $fieldCalendarId int",
+                "method:setFieldEventStartPosition": "public function setFieldEventStartPosition ( $fieldEventStartPosition ) | return self | $fieldEventStartPosition int|null",
+                "method:setFieldItems": "public function setFieldItems ( $fieldItems ) | return self | $fieldItems \\StevenBuehner\\ChurchTools\\Model\\CallPutEventsEventIdAgendaRequestAnyOfAllOfItemsInner[]|null",
+                "method:setFieldName": "public function setFieldName ( $fieldName ) | return self | $fieldName string",
+                "method:setFieldSeries": "public function setFieldSeries ( $fieldSeries ) | return self | $fieldSeries string|null",
                 "method:setters": "public static function setters ( ) | return array",
                 "method:toHeaderValue": "public function toHeaderValue ( ) | return string",
                 "method:valid": "public function valid ( ) | return bool"
