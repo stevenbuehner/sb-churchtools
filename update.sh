@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OPENAPI_FILE="$ROOT_DIR/material/openapi/openapi.json"
 
-VERSION=""
+VERSION="dev-local"
 RUN_TESTS=true
 STRICT=true
 DRY_RUN=false
@@ -14,7 +14,7 @@ usage() {
 Usage: ./update.sh [options]
 
 Options:
-  --version <semver>     Version fuer alle Pakete (default: YYYY.MM.DD-HHMM)
+  --version <version>    Version fuer generierte Pakete (default: dev-local)
   --no-tests             Paket-Tests beim Generieren nicht ausfuehren
   --no-strict            Strict-Checks deaktivieren
   --dry-run              Befehle nur anzeigen, nicht ausfuehren
@@ -71,10 +71,6 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ -z "$VERSION" ]]; then
-  VERSION="$(date '+%Y.%m.%d-%H%M')"
-fi
-
 log "Starte Update-Pipeline"
 log "Repo: $ROOT_DIR"
 log "Version: $VERSION"
@@ -119,7 +115,8 @@ if [[ -f "$REPORT_FILE" ]]; then
 fi
 
 log "Generiere Composer-Pakete"
-run "php '$ROOT_DIR/material/openapi/generate-packages.php' --version='$VERSION' $TEST_FLAG"
+printf -v VERSION_ARG '%q' "--version=$VERSION"
+run "php '$ROOT_DIR/material/openapi/generate-packages.php' $VERSION_ARG $TEST_FLAG"
 if [[ -f "$REPORT_FILE" ]]; then
   log "Split Report"
   run "jq -r '\"  paths=\\(.pathCount) operations=\\(.operationCount) unmapped=\\(.unmappedPaths|length) packages=\\(.packages|keys|length)\"' '$REPORT_FILE'"

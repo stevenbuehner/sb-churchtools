@@ -13,7 +13,7 @@ function parseArgs(array $argv): array
         'build-tests' => dirname(__DIR__, 2) . '/build-tests',
         'build-docs' => dirname(__DIR__, 2) . '/build-docs',
         'templates' => __DIR__ . '/templates',
-        'version' => '0.1.0',
+        'version' => 'dev-local',
         'package' => '',
         'strict' => false,
         'clean-build' => true,
@@ -49,6 +49,10 @@ function parseArgs(array $argv): array
         if (array_key_exists($key, $opts)) {
             $opts[$key] = $parts[1];
         }
+    }
+
+    if (!preg_match('/\A(?:dev-[A-Za-z0-9][A-Za-z0-9.-]*|(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:alpha|beta|RC)\.?[0-9]+)?)\z/', $opts['version'])) {
+        throw new InvalidArgumentException('Use a Composer package version such as 1.2.3, 1.2.3-RC1 or dev-local.');
     }
 
     return $opts;
@@ -133,7 +137,7 @@ function moveIfExists(string $from, string $to): void
     run('mv ' . escapeshellarg($from) . ' ' . escapeshellarg($to));
 }
 
-function updateComposerJson(string $composerPath, array $package, string $version, string $authPackage, string $runtimePackage): void
+function updateComposerJson(string $composerPath, array $package, string $version): void
 {
     $raw = file_get_contents($composerPath);
     if ($raw === false) {
@@ -162,12 +166,10 @@ function updateComposerJson(string $composerPath, array $package, string $versio
         ],
     ];
 
-    if (($package['name'] ?? '') !== 'churchtools-auth') {
-        $json['require'][$authPackage] = '^' . $version;
-    } else {
-        unset($json['require'][$authPackage]);
+    $json['suggest']['stevenbuehner/churchtools-runtime-client'] = 'Guzzle clients for ChurchTools login and session handling.';
+    if ($package['name'] !== 'churchtools-auth') {
+        $json['suggest']['stevenbuehner/churchtools-auth'] = 'Generated endpoints for login and session information.';
     }
-    $json['require'][$runtimePackage] = '^' . $version;
 
     ksort($json['require']);
     writeJson($composerPath, $json);
@@ -260,8 +262,6 @@ if (!is_array($baseGenConfig)) {
     throw new RuntimeException('Invalid swagger.conf.json');
 }
 
-$authPackageName = 'stevenbuehner/churchtools-auth';
-$runtimePackageName = 'stevenbuehner/churchtools-runtime-client';
 $testWarnings = [];
 
 foreach ($packages as $package) {
@@ -298,6 +298,7 @@ foreach ($packages as $package) {
         . ' -t ' . escapeshellarg($opts['templates'])
         . ' --skip-validate-spec';
     run($cmd);
+    updateComposerJson($targetDir . '/composer.json', $package, $opts['version']);
     if ($opts['run-tests'] === true) {
         $testResult = runPackageTestsIfPresent($targetDir);
         if (($testResult['status'] ?? '') === 'warning') {
@@ -305,7 +306,6 @@ foreach ($packages as $package) {
         }
     }
 
-    updateComposerJson($targetDir . '/composer.json', $package, $opts['version'], $authPackageName, $runtimePackageName);
     moveIfExists($targetDir . '/test', $buildTestsDir . '/' . $pkgDirName . '/test');
     moveIfExists($targetDir . '/phpunit.xml.dist', $buildTestsDir . '/' . $pkgDirName . '/phpunit.xml.dist');
     moveIfExists($targetDir . '/docs', $buildDocsDir . '/' . $pkgDirName . '/docs');

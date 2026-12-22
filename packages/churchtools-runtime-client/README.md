@@ -16,15 +16,13 @@ Die generierten Paket-Bibliotheken enthalten Endpunkte/Modelle, aber keine komfo
 
 ## Installation
 
-```bash
-composer require stevenbuehner/churchtools-runtime-client
-```
-
-Und z. B. ein API-Paket:
+Registriere zuerst den lokalen Paketordner oder die entpackten CI-Artefakte im Composer-Projekt deiner Anwendung. [Installationsanleitung](../../README.md#installation-mit-composer)
 
 ```bash
-composer require stevenbuehner/churchtools-people
+composer require 'stevenbuehner/churchtools-runtime-client:^0.1.0'
 ```
+
+Installiere zusätzlich das benötigte API-Paket aus demselben Checkout oder Workflow-Lauf, etwa `stevenbuehner/churchtools-people`. Die Runtime-Version ist von der Version des API-Pakets unabhängig.
 
 ## Konfigurations-Adapter
 

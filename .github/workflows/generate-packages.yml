@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Package version (e.g. 1.2.3). Leave empty for timestamp."
+        description: "SDK version (e.g. 1.2.3). Leave empty for tag or development version."
         required: false
         type: string
       openapi_file:
@@ -21,6 +21,7 @@ on:
       - "*"
     paths:
       - "material/openapi/**"
+      - "packages/churchtools-runtime-client/**"
       - "update.sh"
       - ".github/workflows/generate-packages.yml"
 
@@ -37,16 +38,22 @@ jobs:
       - name: Resolve version
         id: version
         shell: bash
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            echo "version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
-          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            TAG="${GITHUB_REF#refs/tags/}"
-            TAG="${TAG#v}"
-            echo "version=${TAG}" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=$(date +'%Y.%m.%d-%H%M')" >> "$GITHUB_OUTPUT"
+          release_pattern='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|RC)\.?[0-9]+)?'
+          tag_version="${GITHUB_REF_NAME#v}"
+          version="dev-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          if [[ -n "$REQUESTED_VERSION" ]]; then
+            if [[ ! "$REQUESTED_VERSION" =~ ^($release_pattern|dev-[A-Za-z0-9][A-Za-z0-9.-]*)$ ]]; then
+              echo "Invalid Composer package version" >&2
+              exit 1
+            fi
+            version="$REQUESTED_VERSION"
+          elif [[ "$GITHUB_REF_TYPE" == tag && "$tag_version" =~ ^$release_pattern$ ]]; then
+            version="$tag_version"
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build package matrix from split config
         id: matrix
@@ -55,6 +62,17 @@ jobs:
           MATRIX="$(jq -c '{include: [.packages[] | {name: .name, composer: .composerName}]}' material/openapi/split-packages.json)"
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
           echo "$MATRIX"
+
+      - name: Upload runtime package artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: package-churchtools-runtime-client
+          path: |
+            packages/churchtools-runtime-client/composer.json
+            packages/churchtools-runtime-client/LICENSE
+            packages/churchtools-runtime-client/README.md
+            packages/churchtools-runtime-client/src/
+          if-no-files-found: error
 
   package:
     needs: prepare

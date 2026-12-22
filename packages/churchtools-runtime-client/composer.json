@@ -1,5 +1,6 @@
 {
   "name": "stevenbuehner/churchtools-runtime-client",
+  "version": "0.1.0",
   "description": "Runtime client helpers for ChurchTools API packages",
   "type": "library",
   "license": "MIT",
