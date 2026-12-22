@@ -2,6 +2,14 @@
   "packagePath" : "churchtools",
   "invokerPackage" : "StevenBuehner\\ChurchTools",
   "composerVendorName" : "stevenbuehner",
-  "composerProjectName" : "churchtools-api"
-
+  "composerProjectName" : "churchtools-api",
+  "operationIdNameMappings": {
+    "get-config": "getServerConfig"
+  },
+  "nameMappings": {
+    "eventServices": "legacy_event_services",
+    "allowSameemailRegistration": "legacy_allow_same_email_registration",
+    "+edit own groupmemberfields": "legacy_edit_own_group_member_fields",
+    "+see groupmemberfields": "legacy_see_group_member_fields"
+  }
 }
