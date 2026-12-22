@@ -4,7 +4,9 @@ set -euo pipefail
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 spec_dir="$root_dir/material/openapi"
 snapshot="$spec_dir/openapi.json"
+snapshot_version="$spec_dir/snapshot-version.json"
 source_url="https://teambb.church.tools/system/runtime/swagger/openapi.json"
+info_url="https://teambb.church.tools/api/info"
 apply=false
 full_diff=false
 strict=false
@@ -13,8 +15,8 @@ usage() {
   cat <<'EOF'
 Aufruf: ./fetch-openapi.sh [--apply] [--full-diff] [--strict]
 
-Lädt den öffentlichen ChurchTools-Vertrag, validiert ihn und zeigt die Änderungen.
-  --apply       Validierten Stand als versionierten Snapshot übernehmen
+Lädt den öffentlichen ChurchTools-Vertrag samt Instanzversion und zeigt die Änderungen.
+  --apply       Validierten Snapshot und Versionsnachweis übernehmen
   --full-diff   Vollständigen JSON-Diff ausgeben
   --strict      Bei nicht zugeordneten Pfaden die Übernahme verweigern
 EOF
@@ -45,11 +47,38 @@ candidate="$work_dir/abgerufen.json"
 cp -p "$snapshot" "$baseline"
 # Preserve the snapshot's permissions when the validated file replaces it.
 cp -p "$baseline" "$candidate"
+if [[ -f "$snapshot_version" ]]; then
+  cp -p "$snapshot_version" "$work_dir/bisher-version.json"
+fi
 
+download() {
+  curl --disable --fail --silent --show-error --location \
+    --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 300 \
+    --retry 2 -H 'Cache-Control: no-cache' --output "$2" "$1"
+}
+
+read_instance_version() {
+  download "$info_url" "$work_dir/api-info.json" || return
+  jq --slurp --compact-output --exit-status '
+    if length != 1 then error("Expected one response from /api/info")
+    else .[0] | {version, build}
+      | select((.version | type == "string" and test("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))
+        and (.build | type == "string" and length > 0))
+    end
+  ' "$work_dir/api-info.json"
+}
+
+before_info="$(read_instance_version)"
 printf 'Lade OpenAPI von %s\n' "$source_url"
-curl --disable --fail --silent --show-error --location \
-  --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 300 \
-  --output "$candidate" "$source_url"
+download "$source_url" "$candidate"
+after_info="$(read_instance_version)"
+if [[ "$before_info" != "$after_info" ]]; then
+  printf 'Version oder Build haben sich während des Abrufs geändert. Bitte den Abruf wiederholen.\n' >&2
+  exit 1
+fi
+snapshot_hash="$(php -r '$digest = hash_file("sha256", $argv[1]); if ($digest === false) exit(1); echo $digest;' "$candidate")"
+jq --arg sha256 "$snapshot_hash" '. + {sha256: $sha256}' <<< "$after_info" > "$work_dir/abgerufen-version.json"
+printf 'ChurchTools %s\n' "$(jq -r '"\(.version) (Build \(.build))"' <<< "$after_info")"
 
 if ! jq --slurp --exit-status '
   length == 1 and (.[0] |
@@ -112,13 +141,19 @@ if $strict && ! jq -e '.unmappedPaths | length == 0' "$report" >/dev/null; then
 fi
 
 if $apply; then
-  if ! cmp -s "$baseline" "$snapshot"; then
+  if ! cmp -s "$baseline" "$snapshot" ||
+    { [[ -e "$snapshot_version" || -e "$work_dir/bisher-version.json" ]] &&
+      ! cmp -s "$work_dir/bisher-version.json" "$snapshot_version"; }; then
     printf 'Der lokale Snapshot wurde während des Abrufs geändert. Bitte den Diff erneut erstellen.\n' >&2
     exit 1
   fi
   if ! cmp -s "$baseline" "$candidate"; then
     mv -f -- "$candidate" "$snapshot"
     printf '\nSnapshot aktualisiert: %s\n' "$snapshot"
+  fi
+  if ! cmp -s "$work_dir/abgerufen-version.json" "$snapshot_version"; then
+    mv -f -- "$work_dir/abgerufen-version.json" "$snapshot_version"
+    printf 'Versionsnachweis aktualisiert: %s\n' "$snapshot_version"
   fi
 else
   printf '\nVorschau abgeschlossen. Mit --apply lässt sich der Abruf übernehmen.\n'
